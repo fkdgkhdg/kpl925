@@ -51,14 +51,14 @@
     + "#bkBar{flex-wrap:wrap;gap:6px;padding:6px 8px 8px}"
     + "#bkBar button{flex:0 0 auto;min-height:32px;padding:6px 9px;font-size:12.5px}"
     + "#bkMeta{flex:1 1 100%;order:9;white-space:normal;font-size:11.5px}"
-    + "#bkBody{padding:8px}"
+    + "#bkDateWrap{display:flex;align-items:center;gap:4px;flex:0 0 auto}#bkDate{border:1px solid var(--border);border-radius:5px;background:var(--panel);color:var(--fg);font-size:12px;padding:3px 4px;max-width:130px}#bkAsofBadge{font-size:11.5px;color:#c02c2c;white-space:nowrap}#bkBody{padding:8px}"
     + "}";
   var BOX = '<div id="bkBox" style="width:min(1180px,96vw);height:84vh;background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 10px 30px rgba(0,0,0,.32);display:flex;flex-direction:column;overflow:hidden">'
     + '<div id="bkBar" style="padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:6px;background:var(--chip)">'
     + '<b style="font-size:13px">断板反包 · 断板后 1~3 日</b>'
     + '<span id="bkMeta" style="font-size:12px;color:var(--muted);white-space:nowrap"></span>'
     + '<span style="flex:1"></span>'
-    + '<button id="bkF_ready" class="active" title="断板前≥3板 + 断板日跌幅≥-5% + 收盘不在最低 + 筹码不是险 + 无出货嫌疑 + 今日竞价 0~7%">可接力</button>'
+    + '<span id=bkDateWrap><button id=bkPrev title=前一交易日>◀</button><input type=date id=bkDate><button id=bkNext title=后一交易日>▶</button><button id=bkLive title=回到最新实时>实时</button><span id=bkAsofBadge></span></span><button id="bkF_ready" class="active" title="断板前≥3板 + 断板日跌幅≥-5% + 收盘不在最低 + 筹码不是险 + 无出货嫌疑 + 今日竞价 0~7%">可接力</button>'
     + '<button id="bkF_done" title="断板后 1~3 个交易日内已经再次涨停">已反包</button>'
     + '<button id="bkF_prov" title="今天正在断板的（昨天还是≥2板，今天没封）——明天才是观察对象">今日断板</button>'
     + '<button id="bkF_weak" title="断板后走弱、没有反包">走弱</button>'
@@ -81,7 +81,7 @@
     prov:{ t:"今日断板", c:"prov" }
   };
   var ROWS = [], DAYS = [], TODAY = "", TODAYIDX = 0, LIVEDAY = false;
-  var FILTER = "ready", TIMER = 0, LOADING = false, SRC = "", TS = 0, BIG = false, DATAOK = false;
+  var FILTER = "ready", TIMER = 0, LOADING = false, SRC = "", TS = 0, BIG = false, DATAOK = false, ASOF = "";
   var WIN = 3;
 
   function aucOn(){
@@ -165,7 +165,7 @@
     if (r.age <= 0) return "hold";
     var ok = condOf(r) && r.tier !== "R" && !r.hot && !r.miss;
     var aucOk = (r.auc === null) ? true : (r.auc >= 0 && r.auc <= 7);
-    if (ok && aucOk && r.age >= 1 && r.age <= 3 && (r.chg === null || r.chg < 9.5)) return (r.auc === null) ? "pend" : "ready";
+    if (ok && aucOk && r.age >= 1 && r.age <= 3 && (r.chg === null || r.chg < 9.5)) return (r.auc === null && !ASOF) ? "pend" : "ready";
     if (r.chg === null) return "wait";
     if (r.chg >= 5) return "up";
     if (r.chg >= 0) return "hold";
@@ -199,7 +199,7 @@
     var meta = $("bkMeta");
     if (meta){
       meta.innerHTML = '<b style="color:' + (on ? "#c02c2c" : "#667") + '">' + (on ? "● 实时 " : "○ 收盘 ") + hhmmss() + '</b>'
-        + ' · 截至 ' + (window.BKD ? esc(window.BKD.end) : "—") + ' · 断板 ' + ROWS.filter(function(r){ return !r.prov; }).length + ' 例'
+        + ' · 截至 ' + (window.BKD ? esc(ASOF || window.BKD.end) : "—") + ' · 断板 ' + ROWS.filter(function(r){ return !r.prov; }).length + ' 例'
         + ' · <b style="color:#12805c">可接力 ' + cnt.ready + '</b>' + (cnt.prov ? ' · 今日断板 ' + cnt.prov : '') + ' · 已反包 ' + cnt.done + ' · 走弱 ' + cnt.weak
         + (SRC ? ' · ' + esc(SRC) : '');
     }
@@ -224,7 +224,7 @@
       h += '<tr><td colspan="14" class="empty" style="padding:14px">' + (tips[FILTER] || "没有候选") + '，点「全部」看完整名单。</td></tr>';
     }
     list.forEach(function(r){
-      var st = ST[r.st] || ST.hold;
+      var st = ST[r.st] || ST.hold; if (r.hist && r.st === "prov") st = { t:"当日断板", c:"prov" };
       h += '<tr>'
         + '<td><em class="entSt ' + st.c + '">' + st.t + '</em></td>'
         + '<td><a class="bkNm" data-bk="' + r.code + '" data-kn="' + esc(r.name) + '" title="点开看 K线">' + esc(r.name) + '</a><span class="bkSub">' + esc(r.code) + (r.age ? ' · 断板后第' + r.age + '天' : '') + '</span></td>'
@@ -244,22 +244,31 @@
     });
     h += '</tbody></table></div>';
     h += '<p class="note fineprint" style="margin:8px 0 0;font-size:11.5px;color:#8a929e">'
-      + '口径：断板＝前一天还在连板（≥2板）、当天没封住。这里只列最近 4 个交易日的断板股，断板后 1~3 日内再涨停算已反包。'
+      + '口径：断板＝前一天还在连板（≥2板）、当天没封住。这里按「观察日」列出断板后 3 个交易日内的断板股，断板后 1~3 日内再涨停算已反包。'
       + '<br>历史（主板，6226 例）：断板后 3 日内再涨停 <b>24.3%</b>；断板前≥3板且断板日跌幅≥-5% → <b>32.4%</b>；≥4板且跌幅≥-5% → <b>35.7%</b>。断板日跌超7% 只有 19.7%；收盘压在最低 21.6%；极度缩量（&lt;0.7 倍）反而只有 15~18%。'
       + '<br>「可接力」＝上面形态 ＋ 筹码不是「险」 ＋ 无出货嫌疑 ＋ 今日竞价 0~7% ＋ 还没封板。断板当天不进场，第二天看竞价。'
       + (on ? '' : '<br>现在不是竞价时段：竞价列留空，状态只按断板形态＋筹码给。')
       + '</p>';
-    body.innerHTML = h;
+    body.innerHTML = h; bkNote();
   }
-  var DATADAY = "";
+  var DATADAY = "", DATAQ = null;
+  function dataReady(){ return !!(window.BKD && window.BKD.rows && window.BKD.days); }
   function ensureData(cb){
-    if (DATAOK && window.BKD && window.BKD.rows && DATADAY === todayKey()){ return cb(true); }
+    if (dataReady()){ DATAOK = true; DATADAY = todayKey(); return cb(true); }
+    if (DATAQ){ DATAQ.push(cb); return; }
+    DATAQ = [cb]; var fin = false;
+    var done = function(){
+      if (fin) return; fin = true;
+      var q = DATAQ || []; DATAQ = null;
+      var ok = dataReady(); DATAOK = ok; if (ok) DATADAY = todayKey();
+      q.forEach(function(f){ try { f(ok); } catch(e){} });
+    };
     var sc = document.createElement("script");
     sc.src = "bkdata.js?v=" + todayKey();
     sc.async = true;
-    sc.onload = function(){ DATAOK = !!(window.BKD && window.BKD.rows); if (DATAOK) DATADAY = todayKey(); cb(DATAOK); };
-    sc.onerror = function(){ cb(false); };
+    sc.onload = done; sc.onerror = done;
     document.head.appendChild(sc);
+    setTimeout(done, 8000);
   }
   function refresh(){
     if (LOADING) return;
@@ -271,11 +280,12 @@
         body.innerHTML = '<div class="empty" style="padding:12px">断板数据没加载成功（bkdata.js），点「刷新」再试</div>';
         LOADING = false; return;
       }
+      try {
       var B = window.BKD, days = B.days.slice(), ti = todayIso(), n = bj();
       LIVEDAY = (ti > B.end && n.wd !== 0 && n.wd !== 6);
       if (LIVEDAY && days.indexOf(ti) < 0) days.push(ti);
       TODAY = days[days.length - 1]; TODAYIDX = days.length - 1;
-      var base = [];
+      syncDateInput(); if (bkHist()) return; var base = [];
       B.rows.forEach(function(e){ var r = mkRow(e, days); if (r && r.age <= 3) base.push(r); });
       var prov = provRows();
       var pset = {}; prov.forEach(function(r){ pset[r.code] = 1; });
@@ -303,6 +313,7 @@
       var codes = Object.keys(need);
       if (codes.length && typeof fetchQuotes === "function") fetchQuotes(codes, true).then(go).catch(function(){ go(null); });
       else go(null);
+      } catch(err){ LOADING = false; body.innerHTML = '<div class="empty" style="padding:12px">断板面板出错：' + String((err && err.message) || err) + '</div>'; }
     });
   }
   function stopTimer(){ if (TIMER){ clearInterval(TIMER); TIMER = 0; } }
@@ -317,7 +328,7 @@
       refresh();
     }, 60000);
   }
-  function open(){ var w = $("bkWrap"); if (!w) return; w.style.display = "flex"; refresh(); startTimer(); }
+  function open(){ var w = $("bkWrap"); if (!w) return; w.style.display = "flex"; syncDateInput(); refresh(); startTimer(); }
   function close(){ var w = $("bkWrap"); if (w) w.style.display = "none"; stopTimer(); }
   function setFilter(f){
     FILTER = f;
@@ -367,6 +378,71 @@
     window.__bkOpen = open;
     window.__bkRefresh = refresh;
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
+    function histRows(B, day){
+    var days = B.days || [], j = days.indexOf(day); if (j < 0) return [];
+    var out = [];
+    (B.rows || []).forEach(function(e){
+      var i = days.indexOf(e.d); if (i < 0) return;
+      var age = j - i; if (age < 0 || age > WIN) return;
+      var r = mkRow(e, days); if (!r) return;
+      r.age = age; r.hist = true; r.asof = day; r.prov = (age === 0);
+      var rr = [e.r1, e.r2, e.r3];
+      r.chg = age === 0 ? num(e.pct) : num(rr[age - 1]);
+      out.push(r);
+    });
+    return out;
+  }
+  function bkHist(){
+    if (!ASOF) return false;
+    var B = window.BKD; if (!B || !B.rows) return false;
+    if ((B.days || []).indexOf(ASOF) < 0){ ASOF = ""; return false; }
+    var hall = histRows(B, ASOF);
+    var hgo = function(){
+      hall.forEach(function(r){ attachChip(r, r.ds); });
+      ROWS = hall; SRC = ""; TS = Date.now(); LOADING = false; render();
+    };
+    if (typeof ldrChipEnsure === "function") ldrChipEnsure(hgo); else hgo();
+    return true;
+  }
+  function bkNote(){
+    if (!ASOF) return;
+    var body = $("bkBody"); if (!body) return;
+    var d = document.createElement("div");
+    d.style.cssText = "margin:8px 0 0;font-size:11.5px;color:#8a929e";
+    d.textContent = "回看 " + ASOF + " 收盘：竞价列不适用，「可接力」只按形态＋筹码筛；点「实时」回到最新。";
+    body.appendChild(d);
+  }
+  function syncDateInput(){
+    var di = $("bkDate"); if (!di) return;
+    var B = window.BKD; if (!B || !B.days || !B.days.length) return;
+    di.min = B.days[0]; di.max = B.days[B.days.length - 1];
+    di.value = ASOF || B.days[B.days.length - 1];
+    var lb = $("bkLive"); if (lb) lb.classList.toggle("active", !ASOF);
+    var bd = $("bkAsofBadge");
+    if (bd) bd.textContent = ASOF ? ("回看 " + ASOF.slice(5)) : "";
+  }
+  function setAsof(day){
+    ASOF = String(day || "");
+    syncDateInput();
+    if (ASOF) stopTimer(); else startTimer();
+    refresh();
+  }
+  function stepDay(k){
+    var B = window.BKD; if (!B || !B.days || !B.days.length) return;
+    var ds = B.days, cur = ASOF || ds[ds.length - 1], i = ds.indexOf(cur);
+    if (i < 0) i = ds.length - 1;
+    i = Math.max(0, Math.min(ds.length - 1, i + k));
+    setAsof(ds[i]);
+  }
+  document.addEventListener("click", function(e){
+    var t = e.target; if (!t || !t.id) return;
+    if (t.id === "bkPrev"){ stepDay(-1); e.preventDefault(); return; }
+    if (t.id === "bkNext"){ stepDay(1); e.preventDefault(); return; }
+    if (t.id === "bkLive"){ setAsof(""); e.preventDefault(); return; }
+  });
+  document.addEventListener("change", function(e){
+    if (e.target && e.target.id === "bkDate") setAsof(e.target.value);
+  });
+if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
   else boot();
 })();
