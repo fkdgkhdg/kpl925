@@ -40,6 +40,14 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 .tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid transparent;white-space:nowrap}
 .t1{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
 .t2{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.hist{display:none;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.hlab{font-size:12px;color:var(--dim);flex:0 0 auto}
+#histList{display:flex;flex-wrap:wrap;gap:6px}
+.chip{border:1px solid #cfd6e4;background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-variant-numeric:tabular-nums;cursor:pointer;user-select:none}
+.chip:hover{border-color:var(--blue);color:var(--blue)}
+.chip.on{background:#eff6ff;border-color:#bfdbfe;color:#1d4ed8}
+.chip i{font-style:normal;color:var(--dim);margin-left:5px;font-size:11px}
+.chip.on i{color:#3b82f6}
 canvas{width:100%;height:260px;display:block}
 .hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:8px}
 .hd b{font-size:14px}
@@ -63,6 +71,12 @@ canvas{width:100%;height:260px;display:block}
       <button class="ghost" data-span="1y">近1年</button>
       <button class="ghost" data-span="ytd">今年</button>
       <button class="ghost" data-span="all">全部</button>
+      <button class="ghost" data-span="now">从今天起</button>
+    </div>
+    <div class="hist" id="histWrap">
+      <span class="hlab">最近用过</span>
+      <span id="histList"></span>
+      <button class="ghost" id="histClear" style="padding:2px 8px">清空</button>
     </div>
     <div class="opts">
       <label class="chk"><input type="checkbox" id="touch" checked> 高开必须触板才成交（打板假设）</label>
@@ -227,6 +241,7 @@ canvas{width:100%;height:260px;display:block}
 
   function run(){
     if (!CUR) return;
+    if (($("code").value || "").trim() === CUR.code) pushHist();
     setErr("");
     var rows = CUR.rows, pct = CUR.pct;
     var d1 = $("d1").value || rows[0].d;
@@ -243,7 +258,7 @@ canvas{width:100%;height:260px;display:block}
     for (var k = 0; k < rows.length; k++){ if (rows[k].d >= d1){ startIdx = k; break; } }
     if (startIdx < 0) { setErr("买入日期晚于最后一根日线（" + rows[rows.length-1].d + "）"); return; }
     if (startIdx < 1) startIdx = 1;
-    if (startIdx > rows.length - 2) { setErr("买入日期太靠后，没有次日开盘可卖。"); return; }
+    if (startIdx > rows.length - 2) { setErr("这一天还没有次日开盘价可卖（选过去的日期，或点「近1年」）。"); return; }
 
     var eq = init, eqB = init, peak = init, peakB = init, mdd = 0;
     var curve = [{ d: rows[startIdx-1].d, v: init, b: init }];
@@ -313,6 +328,7 @@ canvas{width:100%;height:260px;display:block}
 
     renderTable(trades);
     drawChart(curve);
+    pushHist();
   }
 
   function renderTable(trades){
@@ -390,7 +406,9 @@ canvas{width:100%;height:260px;display:block}
 
   function setSpan(kind){
     var n = new Date();
-    if (kind === "1y"){
+    if (kind === "now"){
+      $("d1").value = todayStr(); $("d2").value = "";
+    } else if (kind === "1y"){
       var s = new Date(n.getTime() - 365 * 86400000);
       $("d1").value = s.toISOString().slice(0,10);
       $("d2").value = "";
@@ -400,6 +418,55 @@ canvas{width:100%;height:260px;display:block}
       $("d1").value = "2016-01-01"; $("d2").value = "";
     }
     loadAndRun(true);
+  }
+
+  var LSKEY = "fuli_v2", HIST = [];
+  function saveState(){
+    try{
+      localStorage.setItem(LSKEY, JSON.stringify({
+        code: ($("code").value || "").trim(),
+        d1: $("d1").value || "",
+        d2: $("d2").value || "",
+        cap: $("cap").value, thr: $("thr").value,
+        comm: $("comm").value, stamp: $("stamp").value,
+        touch: $("touch").checked, cash: $("cash").checked,
+        hist: HIST.slice(0, 12)
+      }));
+    }catch(e){}
+  }
+  function loadState(){
+    try{
+      var raw = localStorage.getItem(LSKEY);
+      if (!raw) return;
+      var st = JSON.parse(raw) || {};
+      if (st.code && /^\d{6}$/.test(st.code)) $("code").value = st.code;
+      if (st.d1) $("d1").value = st.d1;
+      if (st.d2) $("d2").value = st.d2;
+      ["cap","thr","comm","stamp"].forEach(function(k){ if (st[k] != null && st[k] !== "") $(k).value = st[k]; });
+      if (typeof st.touch === "boolean") $("touch").checked = st.touch;
+      if (typeof st.cash === "boolean") $("cash").checked = st.cash;
+      if (Array.isArray(st.hist)) HIST = st.hist.filter(function(x){ return x && /^\d{6}$/.test(x.code); }).slice(0, 12);
+    }catch(e){}
+  }
+  function pushHist(){
+    var code = ($("code").value || "").trim(), d1 = $("d1").value || "";
+    if (!/^\d{6}$/.test(code)) return;
+    HIST = HIST.filter(function(x){ return !(x.code === code && x.d1 === d1); });
+    HIST.unshift({ code: code, d1: d1, t: Date.now() });
+    if (HIST.length > 12) HIST.length = 12;
+    renderHist();
+    saveState();
+  }
+  function renderHist(){
+    var wrap = $("histWrap"), box = $("histList");
+    if (!wrap || !box) return;
+    var code = ($("code").value || "").trim(), d1 = $("d1").value || "";
+    wrap.style.display = HIST.length ? "flex" : "none";
+    box.innerHTML = HIST.map(function(x, i){
+      var on = (x.code === code && x.d1 === d1) ? " on" : "";
+      var dd = x.d1 ? x.d1.slice(5) : "";
+      return "<span class='chip" + on + "' data-i='" + i + "' title='" + x.code + " " + (x.d1 || "") + "'>" + x.code + "<i>" + dd + "</i></span>";
+    }).join("");
   }
 
   var dtimer = null;
@@ -423,8 +490,32 @@ canvas{width:100%;height:260px;display:block}
   function init(){
     var n = new Date();
     $("d1").value = n.getFullYear() + "-" + String(n.getMonth()+1).padStart(2,"0") + "-" + String(n.getDate()).padStart(2,"0");
+    loadState();
     initFromUrl();
     if (!$("code").value) $("code").value = "600000";
+
+    $("code").addEventListener("input", function(){
+      var v = (this.value || "").replace(/\D/g, "").slice(0, 6);
+      if (v !== this.value) this.value = v;
+      renderHist();
+      if (v.length === 6) debounceRun();
+    });
+    $("code").addEventListener("focus", function(){ try{ this.select(); }catch(e){} });
+    ["code","d1","d2","cap","thr","comm","stamp"].forEach(function(id){
+      $(id).addEventListener("keydown", function(e){ if (e.key === "Enter"){ e.preventDefault(); loadAndRun(true); } });
+    });
+    $("histList").addEventListener("click", function(e){
+      var el = e.target.closest ? e.target.closest(".chip") : null;
+      if (!el) return;
+      var it = HIST[parseInt(el.getAttribute("data-i"), 10)];
+      if (!it) return;
+      $("code").value = it.code;
+      if (it.d1) $("d1").value = it.d1;
+      loadAndRun(true);
+    });
+    $("histClear").addEventListener("click", function(){
+      HIST = []; renderHist(); saveState();
+    });
     ["code","d1","d2"].forEach(function(id){ $(id).addEventListener("change", debounceRun); });
     ["cap","thr","comm","stamp"].forEach(function(id){ $(id).addEventListener("input", debounceRun); });
     $("touch").addEventListener("change", run);
@@ -434,6 +525,7 @@ canvas{width:100%;height:260px;display:block}
       b.addEventListener("click", function(){ setSpan(b.getAttribute("data-span")); });
     });
     window.addEventListener("resize", function(){ if (lastCurve.length) drawChart(lastCurve); });
+    renderHist();
     loadAndRun(true);
   }
 
