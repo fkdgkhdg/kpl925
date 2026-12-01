@@ -65,7 +65,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     </div>
     <div class="opts">
       <label class="chk"><input type="checkbox" id="touch" checked> 高开必须当天触板才成交（打板成交假设）</label>
-      <label class="chk"><input type="checkbox" id="yizi"> 一字板也算买到（默认不算）</label>
+      <span class="chk" style="color:var(--dim)">一字板未开＝买不到（记为空仓）</span>
       <label class="chk" style="margin-left:auto">佣金 %<input type="number" id="comm" value="0.025" step="0.005" style="width:78px"> 印花税 %(卖)<input type="number" id="stamp" value="0.05" step="0.005" style="width:78px"></label>
     </div>
     <div class="err" id="err"></div>
@@ -105,7 +105,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     <b>口径说明</b><br>
     1) 单只股票、全仓滚动：卖出所得（扣费后）全部投入下一笔，不加杠杆。<br>
     2) 高开＝当日开盘价 &gt; 前收；涨停价＝前收 ×(1+幅度) 四舍五入到分（主板 10%、创业板/科创 20%、北交所 30%）。<br>
-    3) 高开按涨停价成交，要求当日最高价 ≥ 涨停价（勾掉“必须触板”则无条件按涨停价成交）；开盘即涨停的一字板默认买不到，可勾选放开。<br>
+    3) 高开按涨停价成交，要求当日最高价 ≥ 涨停价（勾掉“必须触板”则无条件按涨停价成交）；开盘即涨停、全天没开板的一字板买不到，记为空仓；一字开板则按涨停价成交。<br>
     4) 卖出＝次一交易日开盘价；期末最后一根日线没有次日，不生成交易。<br>
     5) 费用：买入佣金；卖出佣金＋印花税；无最低 5 元限制、无滑点。价格不复权，除权日附近涨停价可能略有偏差。<br>
     6) 数据：腾讯日 K（不复权），仅供研究，不构成投资建议。
@@ -167,7 +167,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
     var comm = (+$("comm").value || 0) / 100;
     var stamp = (+$("stamp").value || 0) / 100;
     var needTouch = $("touch").checked;
-    var allowYizi = $("yizi").checked;
+    
 
     var eq = init, eqB = init, peak = init, peakB = init, mdd = 0, mddB = 0;
     var curve = [{d: rows[0].d, v: init, b: init}];
@@ -184,7 +184,7 @@ th:nth-child(2),td:nth-child(2){text-align:left}
         gapUp++;
         lim = Math.round(p.c * (1 + pct) * 100 + 1e-6) / 100;
         if (r.o >= lim - 1e-6){
-          if (allowYizi){ buy = lim; kind = "一字·涨停价"; }
+          if (r.l < lim - 1e-6){ buy = lim; kind = "一字开板·涨停价"; }
         } else if (!needTouch || r.h >= lim - 1e-6){
           buy = lim; kind = "高开·涨停价";
         }
@@ -336,7 +336,14 @@ th:nth-child(2),td:nth-child(2){text-align:left}
   });
   window.addEventListener("resize", function(){ if (PTS.length) drawChart(PTS, +$("cap").value || 100000); });
 
-  $("d2").value = new Date().toISOString().slice(0,10);
+  try {
+    var qs = new URLSearchParams(location.search);
+    if (/^\d{6}$/.test(qs.get("code") || "")) $("code").value = qs.get("code");
+    if (qs.get("d1")) $("d1").value = qs.get("d1");
+    if (qs.get("d2")) $("d2").value = qs.get("d2");
+    if (+qs.get("cap") > 0) $("cap").value = +qs.get("cap");
+  } catch(e){}
+  if (!$("d2").value) $("d2").value = new Date().toISOString().slice(0,10);
   calc();
 })();
 </script>
