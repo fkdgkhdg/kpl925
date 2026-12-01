@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>复利计算器 · 高开打板 / 低开竞价</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--line:#e3e8f0;--txt:#1f2937;--dim:#6b7280;--blue:#2563eb;--red:#dc2626;--green:#059669}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.6 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif}
+.wrap{max-width:1180px;margin:0 auto;padding:18px 16px 60px}
+h1{font-size:20px;margin:4px 0 6px}
+.sub{color:var(--dim);font-size:12.5px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:14px;box-shadow:0 1px 2px rgba(16,24,40,.03)}
+.rows{display:flex;flex-wrap:wrap;gap:10px 18px;align-items:flex-end}
+.f{display:flex;flex-direction:column;gap:4px}
+.f span{font-size:12px;color:var(--dim)}
+input[type=text],input[type=date],input[type=number]{border:1px solid #cfd6e4;border-radius:8px;padding:7px 9px;font:inherit;background:#fff;color:var(--txt)}
+input[type=number]{width:110px}
+input[type=text]{width:110px;letter-spacing:.5px}
+button{border:1px solid #cfd6e4;background:#fff;border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+button.primary{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
+button.ghost{padding:5px 10px;font-size:12.5px;color:var(--dim)}
+label.chk{display:flex;gap:6px;align-items:center;font-size:12.5px;color:#374151;user-select:none}
+.opts{display:flex;gap:18px;flex-wrap:wrap;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+.grid{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.kpi{background:#fff;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.kpi b{display:block;font-size:19px;font-variant-numeric:tabular-nums;margin-top:2px}
+.kpi span{font-size:12px;color:var(--dim)}
+.up{color:var(--red)}.down{color:var(--green)}
+.chartbox{position:relative}
+canvas{width:100%;height:270px;display:block}
+#tip{position:absolute;pointer-events:none;background:rgba(17,24,39,.92);color:#fff;font-size:12px;padding:6px 9px;border-radius:7px;white-space:nowrap;display:none;transform:translate(-50%,-115%)}
+table{width:100%;border-collapse:collapse;font-size:12.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid #eef1f6;text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:#f8fafc;color:#4b5563;font-weight:600;z-index:1}
+th:first-child,td:first-child{text-align:center}
+th:nth-child(2),td:nth-child(2){text-align:left}
+.tw{max-height:460px;overflow:auto;border:1px solid var(--line);border-radius:10px}
+.note{font-size:12px;color:var(--dim);background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;line-height:1.7}
+.note b{color:#374151}
+.err{display:none;background:#fef2f2;border:1px solid #fecaca;color:#991b1b;padding:8px 12px;border-radius:8px;font-size:13px}
+.tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid transparent}
+.t1{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
+.t2{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+@media(max-width:760px){.grid{grid-template-columns:repeat(2,1fr)}h1{font-size:18px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>复利计算器 · 高开打板 / 低开竞价</h1>
+  <p class="sub">规则：当天竞价<b>高开</b>（开盘＞昨收）→ 以<b>涨停价</b>打板买入；<b>低开/平开</b> → 以<b>开盘价</b>买入；<b>次日开盘卖出</b>，全仓滚动复利。 <a href="index.html" style="color:var(--blue)">← 回榜单</a></p>
+
+  <div class="card">
+    <div class="rows">
+      <label class="f"><span>股票代码</span><input type="text" id="code" value="600000" maxlength="6" placeholder="600000"></label>
+      <label class="f"><span>起</span><input type="date" id="d1" value="2024-09-02"></label>
+      <label class="f"><span>止</span><input type="date" id="d2"></label>
+      <label class="f"><span>初始资金</span><input type="number" id="cap" value="100000" step="1000"></label>
+      <button class="primary" id="go">计算</button>
+      <button class="ghost" data-span="1y">近1年</button>
+      <button class="ghost" data-span="ytd">今年</button>
+      <button class="ghost" data-span="all">全部</button>
+      <span id="state" style="font-size:12px;color:var(--dim)"></span>
+    </div>
+    <div class="opts">
+      <label class="chk"><input type="checkbox" id="touch" checked> 高开必须当天触板才成交（打板成交假设）</label>
+      <label class="chk"><input type="checkbox" id="yizi"> 一字板也算买到（默认不算）</label>
+      <label class="chk" style="margin-left:auto">佣金 %<input type="number" id="comm" value="0.025" step="0.005" style="width:78px"> 印花税 %(卖)<input type="number" id="stamp" value="0.05" step="0.005" style="width:78px"></label>
+    </div>
+    <div class="err" id="err"></div>
+  </div>
+
+  <div class="card">
+    <div class="grid">
+      <div class="kpi"><span>期末资金</span><b id="kFinal">—</b></div>
+      <div class="kpi"><span>总收益</span><b id="kRet">—</b></div>
+      <div class="kpi"><span>年化</span><b id="kCagr">—</b></div>
+      <div class="kpi"><span>最大回撤</span><b id="kMdd">—</b></div>
+      <div class="kpi"><span>成交笔数 / 高开日</span><b id="kTrades">—</b></div>
+      <div class="kpi"><span>胜率</span><b id="kWin">—</b></div>
+      <div class="kpi"><span>平均每笔</span><b id="kAvg">—</b></div>
+      <div class="kpi"><span>高开未触板（空仓）</span><b id="kMiss">—</b></div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
+      <b>复利曲线</b><span style="font-size:12px;color:var(--dim)">实线＝本策略　虚线＝对照：每天开盘买、次日开盘卖</span>
+    </div>
+    <div class="chartbox"><canvas id="chart"></canvas><div id="tip"></div></div>
+  </div>
+
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px">
+      <b>交易明细</b><span id="tinfo" style="font-size:12px;color:var(--dim)"></span>
+    </div>
+    <div class="tw"><table>
+      <thead><tr><th>#</th><th>买入日</th><th>竞价</th><th>买入价</th><th>方式</th><th>涨停价</th><th>卖出日</th><th>卖出价</th><th>单笔</th><th>资金</th></tr></thead>
+      <tbody id="tb"></tbody>
+    </table></div>
+  </div>
+
+  <div class="note">
+    <b>口径说明</b><br>
+    1) 单只股票、全仓滚动：卖出所得（扣费后）全部投入下一笔，不加杠杆。<br>
+    2) 高开＝当日开盘价 &gt; 前收；涨停价＝前收 ×(1+幅度) 四舍五入到分（主板 10%、创业板/科创 20%、北交所 30%）。<br>
+    3) 高开按涨停价成交，要求当日最高价 ≥ 涨停价（勾掉“必须触板”则无条件按涨停价成交）；开盘即涨停的一字板默认买不到，可勾选放开。<br>
+    4) 卖出＝次一交易日开盘价；期末最后一根日线没有次日，不生成交易。<br>
+    5) 费用：买入佣金；卖出佣金＋印花税；无最低 5 元限制、无滑点。价格不复权，除权日附近涨停价可能略有偏差。<br>
+    6) 数据：腾讯日 K（不复权），仅供研究，不构成投资建议。
+  </div>
+</div>
+
+<script>
+(function(){
+  "use strict";
+  var $ = function(id){ return document.getElementById(id); };
+  var CUR = null, PTS = [];
+
+  function fmtMoney(v){
+    if (!isFinite(v)) return "—";
+    if (Math.abs(v) >= 1e8) return (v/1e8).toFixed(2) + "亿";
+    if (Math.abs(v) >= 1e4) return (v/1e4).toFixed(2) + "万";
+    return v.toFixed(2);
+  }
+  function fmtPct(v, d){ return (v==null||!isFinite(v)) ? "—" : (v>=0?"+":"") + (v*100).toFixed(d==null?2:d) + "%"; }
+  function cls(v){ return v>0?"up":(v<0?"down":""); }
+
+  function limitPct(code){
+    if (/^(300|301|688|689)/.test(code)) return 0.20;
+    if (/^(8|4|92)/.test(code)) return 0.30;
+    return 0.10;
+  }
+
+  function loadKline(code, start, end){
+    return new Promise(function(res, rej){
+      var sym = /^(6|9)/.test(code) ? "sh" : "sz";
+      var k = "kd_" + Date.now().toString(36) + Math.random().toString(36).slice(2,6);
+      var url = "https://web.ifzq.gtimg.cn/appstock/app/fqkline/get?param=" + sym + code + ",day," + start + "," + end + ",1200,&_var=" + k;
+      var sc = document.createElement("script");
+      var done = false;
+      var timer = setTimeout(function(){ if(!done){ done = true; sc.remove(); rej(new Error("行情请求超时（腾讯）")); } }, 15000);
+      sc.onload = function(){
+        if (done) return; done = true; clearTimeout(timer);
+        var o = window[k];
+        try { delete window[k]; } catch(e){}
+        var d = (o && o.data && o.data[sym + code]) || {};
+        var arr = d.day || d.qfqday || [];
+        var rows = arr.map(function(r){ return {d:r[0], o:+r[1], c:+r[2], h:+r[3], l:+r[4], v:+r[5]}; })
+                      .filter(function(r){ return r.d && isFinite(r.o) && isFinite(r.c) && r.d >= start; });
+        sc.remove();
+        if (!rows.length) return rej(new Error("没取到日线：代码可能有误，或区间内停牌/无数据"));
+        res(rows);
+      };
+      sc.onerror = function(){ if(done) return; done = true; clearTimeout(timer); sc.remove(); rej(new Error("行情请求失败（腾讯）")); };
+      sc.src = url;
+      document.head.appendChild(sc);
+    });
+  }
+
+  function run(){
+    $("err").style.display = "none";
+    if (!CUR) return;
+    var rows = CUR.rows, pct = CUR.pct;
+    var init = +$("cap").value || 100000;
+    var comm = (+$("comm").value || 0) / 100;
+    var stamp = (+$("stamp").value || 0) / 100;
+    var needTouch = $("touch").checked;
+    var allowYizi = $("yizi").checked;
+
+    var eq = init, eqB = init, peak = init, peakB = init, mdd = 0, mddB = 0;
+    var curve = [{d: rows[0].d, v: init, b: init}];
+    var trades = [], miss = 0, gapUp = 0, wins = 0, sumLog = 0;
+
+    for (var i = 1; i < rows.length - 1; i++){
+      var p = rows[i-1], r = rows[i], nx = rows[i+1];
+      var gap = r.o / p.c - 1;
+      var fb = nx.o * (1 - comm - stamp) / (r.o * (1 + comm));
+      eqB *= fb; if (eqB > peakB) peakB = eqB; mddB = Math.max(mddB, 1 - eqB / peakB);
+
+      var buy = null, kind = "", lim = null;
+      if (gap > 1e-9){
+        gapUp++;
+        lim = Math.round(p.c * (1 + pct) * 100 + 1e-6) / 100;
+        if (r.o >= lim - 1e-6){
+          if (allowYizi){ buy = lim; kind = "一字·涨停价"; }
+        } else if (!needTouch || r.h >= lim - 1e-6){
+          buy = lim; kind = "高开·涨停价";
+        }
+        if (buy == null){ miss++; continue; }
+      } else {
+        buy = r.o; kind = gap < -1e-9 ? "低开·开盘价" : "平开·开盘价";
+      }
+
+      var f = nx.o * (1 - comm - stamp) / (buy * (1 + comm));
+      eq *= f;
+      if (f > 1) wins++;
+      sumLog += Math.log(f);
+
+      trades.push({ bd: r.d, gap: gap, buy: buy, kind: kind, lim: lim, sd: nx.d, sell: nx.o, f: f, eq: eq });
+      curve.push({ d: nx.d, v: eq, b: eqB });
+      if (eq > peak) peak = eq; mdd = Math.max(mdd, 1 - eq / peak);
+    }
+
+    var n = trades.length;
+    var spanDays = (new Date(rows[rows.length-1].d) - new Date(rows[0].d)) / 86400000;
+    var years = spanDays / 365.25;
+    var cagr = (n > 0 && years > 0.08) ? Math.pow(eq / init, 1 / years) - 1 : null;
+
+    $("kFinal").textContent = "¥" + fmtMoney(eq);
+    $("kFinal").className = eq >= init ? "up" : "down";
+    $("kRet").textContent = fmtPct(eq / init - 1);
+    $("kRet").className = eq >= init ? "up" : "down";
+    $("kCagr").textContent = cagr == null ? "—" : fmtPct(cagr);
+    $("kCagr").className = cagr == null ? "" : cls(cagr);
+    $("kMdd").textContent = fmtPct(-mdd);
+    $("kMdd").className = mdd > 0.3 ? "down" : "";
+    $("kTrades").textContent = n + " / " + gapUp;
+    $("kWin").textContent = n ? (wins / n * 100).toFixed(1) + "%" : "—";
+    $("kAvg").textContent = n ? fmtPct(Math.exp(sumLog / n) - 1) : "—";
+    $("kAvg").className = n ? cls(Math.exp(sumLog / n) - 1) : "";
+    $("kMiss").textContent = miss + " 天";
+
+    var html = [];
+    for (var j = trades.length - 1; j >= 0; j--){
+      var t = trades[j];
+      html.push("<tr><td>" + (j+1) + "</td><td>" + t.bd + "</td>" +
+        "<td class='" + cls(t.gap) + "'>" + fmtPct(t.gap) + "</td>" +
+        "<td>" + t.buy.toFixed(2) + "</td>" +
+        "<td><span class='tag " + (t.kind.indexOf("涨停") >= 0 ? "t2" : "t1") + "'>" + t.kind + "</span></td>" +
+        "<td>" + (t.lim == null ? "—" : t.lim.toFixed(2)) + "</td>" +
+        "<td>" + t.sd + "</td><td>" + t.sell.toFixed(2) + "</td>" +
+        "<td class='" + cls(t.f - 1) + "'>" + fmtPct(t.f - 1) + "</td>" +
+        "<td>" + fmtMoney(t.eq) + "</td></tr>");
+    }
+    $("tb").innerHTML = html.join("") || "<tr><td colspan='10' style='color:#6b7280'>区间内没有可成交的交易（可能全是高开未触板/一字）</td></tr>";
+    $("tinfo").textContent = "共 " + n + " 笔；虚线对照期末 ¥" + fmtMoney(eqB) + "（" + fmtPct(eqB / init - 1) + "），回撤 " + fmtPct(-mddB);
+
+    PTS = curve;
+    drawChart(curve, init);
+  }
+
+  function drawChart(curve, init){
+    var cv = $("chart"), dpr = window.devicePixelRatio || 1;
+    var W = cv.clientWidth || 800, H = 270;
+    cv.width = W * dpr; cv.height = H * dpr;
+    var ctx = cv.getContext("2d");
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    ctx.clearRect(0,0,W,H);
+    if (curve.length < 2) return;
+
+    var m = {l: 66, r: 14, t: 12, b: 26};
+    var min = Infinity, max = -Infinity;
+    curve.forEach(function(p){ min = Math.min(min, p.v, p.b); max = Math.max(max, p.v, p.b); });
+    min = Math.min(min, init); max = Math.max(max, init);
+    if (max === min){ max = min * 1.1 + 1; }
+    var pad = (max - min) * 0.06; min -= pad; max += pad;
+    var w = W - m.l - m.r, h = H - m.t - m.b;
+    var X = function(i){ return m.l + (curve.length <= 1 ? 0 : i / (curve.length - 1) * w); };
+    var Y = function(v){ return m.t + (max - v) / (max - min) * h; };
+
+    ctx.strokeStyle = "#eef1f6"; ctx.lineWidth = 1;
+    ctx.fillStyle = "#9aa3b2"; ctx.font = "11px sans-serif"; ctx.textAlign = "right";
+    for (var g = 0; g <= 4; g++){
+      var v = max - (max - min) * g / 4, y = Y(v);
+      ctx.beginPath(); ctx.moveTo(m.l, y); ctx.lineTo(W - m.r, y); ctx.stroke();
+      ctx.fillText(fmtMoney(v), m.l - 8, y + 4);
+    }
+
+    function line(key, color, dash){
+      ctx.beginPath(); ctx.lineWidth = 2; ctx.strokeStyle = color;
+      ctx.setLineDash(dash || []);
+      curve.forEach(function(p, i){ var x = X(i), y = Y(p[key]); i ? ctx.lineTo(x,y) : ctx.moveTo(x,y); });
+      ctx.stroke(); ctx.setLineDash([]);
+    }
+    line("b", "#b6bfd0", [5,4]);
+    line("v", "#2563eb");
+
+    ctx.fillStyle = "#9aa3b2"; ctx.textAlign = "left";
+    ctx.fillText(curve[0].d, m.l, H - 8);
+    ctx.textAlign = "right";
+    ctx.fillText(curve[curve.length-1].d, W - m.r, H - 8);
+    ctx.textAlign = "center";
+    ctx.fillText(curve[Math.floor((curve.length-1)/2)].d, m.l + w/2, H - 8);
+  }
+
+  var tip = $("tip");
+  $("chart").addEventListener("mousemove", function(e){
+    if (!PTS.length) return;
+    var rect = this.getBoundingClientRect();
+    var m = {l:66, r:14}, w = rect.width - m.l - m.r;
+    var i = Math.round((e.clientX - rect.left - m.l) / w * (PTS.length - 1));
+    i = Math.max(0, Math.min(PTS.length - 1, i));
+    var p = PTS[i];
+    tip.style.display = "block";
+    tip.style.left = (m.l + (PTS.length <= 1 ? 0 : i/(PTS.length-1)*w)) + "px";
+    tip.style.top = (e.clientY - rect.top) + "px";
+    tip.innerHTML = p.d + "<br>策略 " + fmtMoney(p.v) + "　对照 " + fmtMoney(p.b);
+  });
+  $("chart").addEventListener("mouseleave", function(){ tip.style.display = "none"; });
+
+  function showErr(msg){ var el = $("err"); el.textContent = msg; el.style.display = "block"; }
+
+  function calc(){
+    var code = ($("code").value || "").replace(/\D/g, "");
+    if (!/^\d{6}$/.test(code)){ showErr("请输入 6 位股票代码"); return; }
+    var d1 = $("d1").value, d2 = $("d2").value || new Date().toISOString().slice(0,10);
+    if (!d1 || d1 >= d2){ showErr("日期区间不对"); return; }
+    $("state").textContent = "拉取日线中…";
+    $("go").disabled = true;
+    loadKline(code, d1, d2).then(function(rows){
+      CUR = {rows: rows, pct: limitPct(code)};
+      $("state").textContent = code + " · " + rows.length + " 根日线 · " + rows[0].d + " ~ " + rows[rows.length-1].d;
+      $("go").disabled = false;
+      run();
+    }).catch(function(e){
+      $("go").disabled = false;
+      $("state").textContent = "";
+      showErr(e.message || String(e));
+    });
+  }
+
+  $("go").addEventListener("click", calc);
+  $("code").addEventListener("keydown", function(e){ if (e.key === "Enter") calc(); });
+  Array.prototype.forEach.call(document.querySelectorAll("[data-span]"), function(b){
+    b.addEventListener("click", function(){
+      var s = b.getAttribute("data-span");
+      var now = new Date();
+      $("d2").value = now.toISOString().slice(0,10);
+      if (s === "1y"){ var t = new Date(now); t.setFullYear(t.getFullYear()-1); $("d1").value = t.toISOString().slice(0,10); }
+      else if (s === "ytd"){ $("d1").value = now.getFullYear() + "-01-01"; }
+      else { $("d1").value = "2024-09-02"; }
+      calc();
+    });
+  });
+  window.addEventListener("resize", function(){ if (PTS.length) drawChart(PTS, +$("cap").value || 100000); });
+
+  $("d2").value = new Date().toISOString().slice(0,10);
+  calc();
+})();
+</script>
+</body>
+</html>
