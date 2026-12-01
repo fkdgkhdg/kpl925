@@ -10618,6 +10618,7 @@ function verCheck(){
   var lm = pageBuiltAt(), ks = [];
   try { ks = Object.keys(ARCDATA).sort(); } catch(e) {}
   var last = ks.length ? ks[ks.length - 1] : "?";
+  if (last === "?" && typeof DD === "object" && DD){ try { var _dk = Object.keys(DD).sort(); if (_dk.length) last = _dk[_dk.length - 1]; } catch(e){} }
   var stale = pageStale();
   var el = $("verNote");
   if (el){
