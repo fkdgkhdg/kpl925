@@ -460,13 +460,13 @@
     <p class="note fineprint" id="klNote"></p>
   </div>
   <div class="card" id="topCard" hidden>
-    <h2>涨停家数 &amp; 连板高度 · 每日变化<span id="tpDate"></span></h2>
+    <h2>涨停 / 跌停家数 &amp; 连板高度 · 每日变化<span id="tpDate"></span></h2>
     <div class="opts" id="tpTabs">
       <button data-r="30">近30日</button><button data-r="60" class="active">近60日</button><button data-r="120">近120日</button><button data-r="250">近250日</button><button data-r="0">全部</button>
     </div>
     <div id="tpChart"></div>
     <div class="chips" id="tpTop"></div>
-    <div class="chartnote" id="tpTip">柱＝当日涨停家数（深色＝最高板≥5）　线＝最高连板（右轴）　·　鼠标移到图上可看某一天</div>
+    <div class="chartnote" id="tpTip">红柱＝涨停家数（深红＝最高板≥5）　绿柱＝跌停家数（向下）　线＝最高连板（右侧蓝轴）　·　鼠标移到图上可看某一天</div>
     <p class="note fineprint" id="tpNote"></p>
 <p class="note" id="tpLive" style="color:#1f7a3d"></p>
   </div>
@@ -3371,42 +3371,56 @@ function renderTop(){
       stp.innerHTML = H;
     }
   }
-  var W = 1000, HH = 250, padL = 46, padR = 48, padT = 16, padB = 28;
-  var n = rows.length, iw = W - padL - padR, ih = HH - padT - padB, y0 = padT + ih;
-  var maxZ = 1, maxH = 1;
-  rows.forEach(function(r){ if (r[1] > maxZ) maxZ = r[1]; if (r[2] > maxH) maxH = r[2]; });
+  var W = 1000, HH = 292, padL = 46, padR = 48, padT = 14, padB = 24;
+  var n = rows.length, iw = W - padL - padR, dhh = 48, ih = HH - padT - padB - dhh - 6, y0 = padT + ih;
+  var maxZ = 1, maxH = 1, maxD = 1;
+  rows.forEach(function(r){
+    if (r[1] > maxZ) maxZ = r[1];
+    if (r[2] > maxH) maxH = r[2];
+    var q0 = ddOf(r[0]); if (q0 && q0[1] > maxD) maxD = q0[1];
+  });
   maxZ = Math.max(10, Math.ceil(maxZ / 20) * 20);
   maxH = Math.max(3, Math.ceil(maxH / 2) * 2);
+  maxD = Math.max(10, Math.ceil(maxD / 20) * 20);
   var bw = iw / n, bwUse = Math.max(0.8, bw - 0.6);
-  var bl = "", bd = "";
+  var bl = "", bd = "", bg = "";
   rows.forEach(function(r, i){
     var bh = Math.max(1, r[1] / maxZ * ih), x = padL + i * bw;
     var d = "M" + x.toFixed(2) + " " + (y0 - bh).toFixed(2) + "h" + bwUse.toFixed(2) + "v" + bh.toFixed(2) + "h-" + bwUse.toFixed(2) + "z";
     if (r[2] >= 5) bd += d; else bl += d;
+    var qd = ddOf(r[0]), dn = qd ? (+qd[1] || 0) : 0;
+    if (dn > 0){
+      var gh = Math.max(1, dn / maxD * dhh);
+      bg += "M" + x.toFixed(2) + " " + y0.toFixed(2) + "h" + bwUse.toFixed(2) + "v" + gh.toFixed(2) + "h-" + bwUse.toFixed(2) + "z";
+    }
   });
   var line = rows.map(function(r, i){ return (i ? "L" : "M") + (padL + i * bw + bw / 2).toFixed(2) + " " + (padT + ih - r[2] / maxH * ih).toFixed(2); }).join(" ");
   var grid = "", gl = "";
   for (var g = 0; g <= 4; g++){
     var yy = padT + ih * g / 4;
-    grid += '<line x1="' + padL + '" y1="' + yy.toFixed(1) + '" x2="' + (W - padR) + '" y2="' + yy.toFixed(1) + '" stroke="rgba(128,128,128,' + (g === 4 ? ".45" : ".16") + ')" stroke-width="1"></line>';
-    gl += '<text x="' + (padL - 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="end" font-size="10" fill="#9aa0a6">' + Math.round(maxZ * (4 - g) / 4) + '</text>';
-    gl += '<text x="' + (W - padR + 6) + '" y="' + (yy + 3.5).toFixed(1) + '" text-anchor="start" font-size="10" fill="#2f6f9f">' + Math.round(maxH * (4 - g) / 4) + '</text>';
+    grid += "<line x1=\"" + padL + "\" y1=\"" + yy.toFixed(1) + "\" x2=\"" + (W - padR) + "\" y2=\"" + yy.toFixed(1) + "\" stroke=\"rgba(128,128,128," + (g === 4 ? ".45" : ".16") + ")\" stroke-width=\"1\"></line>";
+    gl += "<text x=\"" + (padL - 6) + "\" y=\"" + (yy + 3.5).toFixed(1) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#9aa0a6\">" + Math.round(maxZ * (4 - g) / 4) + "</text>";
+    gl += "<text x=\"" + (W - padR + 6) + "\" y=\"" + (yy + 3.5).toFixed(1) + "\" text-anchor=\"start\" font-size=\"10\" fill=\"#2f6f9f\">" + Math.round(maxH * (4 - g) / 4) + "</text>";
   }
+  gl += "<text x=\"" + (padL - 6) + "\" y=\"" + (y0 + dhh / 2 + 3.5).toFixed(1) + "\" text-anchor=\"end\" font-size=\"9.5\" fill=\"#3f9a63\">" + Math.round(maxD / 2) + "</text>";
+  gl += "<text x=\"" + (padL - 6) + "\" y=\"" + (y0 + dhh + 3.5).toFixed(1) + "\" text-anchor=\"end\" font-size=\"10\" fill=\"#3f9a63\">" + maxD + "</text>";
   var xl = "", step = Math.max(1, Math.floor(n / 6));
   for (var i2 = 0; i2 < n; i2 += step){
     var d2 = rows[i2][0];
-    xl += '<text x="' + (padL + i2 * bw + bw / 2).toFixed(1) + '" y="' + (HH - 8) + '" text-anchor="middle" font-size="10" fill="#9aa0a6">' + d2.slice(5) + '</text>';
+    xl += "<text x=\"" + (padL + i2 * bw + bw / 2).toFixed(1) + "\" y=\"" + (HH - 6) + "\" text-anchor=\"middle\" font-size=\"10\" fill=\"#9aa0a6\">" + d2.slice(5) + "</text>";
   }
   var lx = padL + (n - 1) * bw + bw / 2, ly = padT + ih - last[2] / maxH * ih;
-  $("tpChart").innerHTML = '<svg id="tpSvg" viewBox="0 0 ' + W + ' ' + HH + '" preserveAspectRatio="none" style="width:100%;height:230px;display:block">'
+  $("tpChart").innerHTML = "<svg id=\"tpSvg\" viewBox=\"0 0 " + W + " " + HH + "\" preserveAspectRatio=\"none\" style=\"width:100%;height:268px;display:block\">"
     + grid + gl + xl
-    + '<path d="' + bl + '" fill="#dba0a0"></path><path d="' + bd + '" fill="#c02c2c"></path>'
-    + '<path d="' + line + '" fill="none" stroke="#1f3864" stroke-width="1.8" stroke-linejoin="round"></path>'
-    + '<circle cx="' + lx.toFixed(1) + '" cy="' + ly.toFixed(1) + '" r="3.2" fill="#1f3864"></circle>'
-    + '<line id="tpMark" x1="0" y1="' + padT + '" x2="0" y2="' + (padT + ih) + '" stroke="#c02c2c" stroke-width="1" stroke-dasharray="3 3" visibility="hidden"></line>'
-    + '</svg>';
-  $("tpTip").textContent = "柱＝当日涨停家数（深色＝最高板≥5）　线＝最高连板（右轴，满格 " + maxH + " 板）　·　鼠标移到图上可看某一天";
-  $("tpNote").textContent = "口径：主板、非 ST；最高板/梯队取自当日涨停池（东财口径），柱子用的历史序列来自同花顺，个别日子会差 1~2 家。涨停＝当日涨幅≥9.8%；最高连板＝当日连板最高的个股板数。数据截至 " + last[0] + " 收盘（9:25 就能看到），最近一根＝" + last[0] + "：涨停 " + last[1] + " 家、最高 " + last[2] + " 板。";
+    + "<line x1=\"" + padL + "\" y1=\"" + y0.toFixed(1) + "\" x2=\"" + (W - padR) + "\" y2=\"" + y0.toFixed(1) + "\" stroke=\"rgba(128,128,128,.45)\" stroke-width=\"1\"></line>"
+    + "<path d=\"" + bg + "\" fill=\"#3f9a63\" opacity=\"0.9\"></path>"
+    + "<path d=\"" + bl + "\" fill=\"#dba0a0\"></path><path d=\"" + bd + "\" fill=\"#c02c2c\"></path>"
+    + "<path d=\"" + line + "\" fill=\"none\" stroke=\"#1f3864\" stroke-width=\"1.8\" stroke-linejoin=\"round\"></path>"
+    + "<circle cx=\"" + lx.toFixed(1) + "\" cy=\"" + ly.toFixed(1) + "\" r=\"3.2\" fill=\"#1f3864\"></circle>"
+    + "<line id=\"tpMark\" x1=\"0\" y1=\"" + padT + "\" x2=\"0\" y2=\"" + (y0 + dhh) + "\" stroke=\"#c02c2c\" stroke-width=\"1\" stroke-dasharray=\"3 3\" visibility=\"hidden\"></line>"
+    + "</svg>";
+  $("tpTip").textContent = "柱＝涨停家数（向上，深色＝最高板≥5）／跌停家数（向下，绿）　线＝最高连板（右轴，满格 " + maxH + " 板）　·　鼠标移到图上可看某一天";
+  $("tpNote").textContent = "口径：主板、非 ST；最高板/梯队取自当日涨停池（东财口径），柱子用的历史序列来自同花顺，个别日子会差 1~2 家。涨停＝当日涨幅≥9.8%；跌停＝当日跌幅≤-9.8%（主板家数，向下绿柱）；最高连板＝当日连板最高的个股板数。数据截至 " + last[0] + " 收盘（9:25 就能看到），最近一根＝" + last[0] + "：涨停 " + last[1] + " 家、最高 " + last[2] + " 板" + (function(){ var qq = ddOf(last[0]); return qq ? "、跌停 " + qq[1] + " 家" : ""; })() + "。";
   function tpLeader(D){                       // D 那天最高板是谁（取自 D 的涨停池）
     var ks = Object.keys(ARCDATA).sort(), k = null;
     for (var i = 0; i < ks.length; i++){ if (ks[i] > D){ k = ks[i]; break; } }
@@ -3480,7 +3494,7 @@ function renderTop(){
     function tipAt(k){
       var r = TPG.rows && TPG.rows[k]; if (!r) return;
       var el = $("tpTip"); if (!el) return;
-      el.textContent = r[0] + "　涨停 " + r[1] + " 家　最高连板 " + r[2] + " 板" + (r[3] !== undefined ? "　晋级率 " + (+r[3]).toFixed(1) + "%" : "");
+      el.textContent = r[0] + "　涨停 " + r[1] + " 家" + (function(){ var q = ddOf(r[0]); return q ? "　跌停 " + q[1] + " 家　上涨占比 " + upTxt(q[2]) : ""; })() + "　最高连板 " + r[2] + " 板" + (r[3] !== undefined ? "　晋级率 " + (+r[3]).toFixed(1) + "%" : "");
     }
     function hideTip(){
       var mk = $("tpMark"); if (mk) mk.setAttribute("visibility", "hidden");
