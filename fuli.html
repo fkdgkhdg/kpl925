@@ -40,6 +40,9 @@ th:nth-child(2),td:nth-child(2){text-align:left}
 .tag{display:inline-block;padding:1px 7px;border-radius:999px;font-size:11.5px;border:1px solid transparent;white-space:nowrap}
 .t1{background:#eff6ff;color:#1d4ed8;border-color:#bfdbfe}
 .t2{background:#fff7ed;color:#c2410c;border-color:#fed7aa}
+.modes{display:flex;gap:8px;margin:0 0 14px}
+.ta{width:100%;min-height:168px;border:1px solid #cfd6e4;border-radius:8px;padding:9px 11px;font:13px/1.7 ui-monospace,Consolas,Menlo,monospace;resize:vertical;background:#fff;color:var(--txt)}
+.modes button.on{background:var(--blue);border-color:var(--blue);color:#fff;font-weight:600}
 .hist{display:none;flex-wrap:wrap;gap:8px;align-items:center;margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 .hlab{font-size:12px;color:var(--dim);flex:0 0 auto}
 #histList{display:flex;flex-wrap:wrap;gap:6px}
@@ -60,6 +63,12 @@ canvas{width:100%;height:260px;display:block}
   <h1>复利计算器 · 高开≥5% 打板 / 低开竞价</h1>
   <p class="sub">输入股票和<b>买入日期</b>，从这天起自动逐日滚动：当日按规则买入 → <b>次日开盘卖出</b> → 继续下一笔。高开≥5%（可调）→ 涨停价打板；开盘涨幅&lt;5% → 开盘价买入。一字板未开＝买不到（空仓）。<a href="index.html" style="color:var(--blue)">← 回榜单</a></p>
 
+  <div class="modes">
+    <button class="on" id="mSingle">单只滚动</button>
+    <button id="mList">逐日换股（名单）</button>
+  </div>
+
+  <div id="singleWrap">
   <div class="card">
     <div class="rows">
       <label class="f"><span>股票代码</span><input type="text" id="code" maxlength="6" placeholder="600000" inputmode="numeric"></label>
@@ -114,6 +123,44 @@ canvas{width:100%;height:260px;display:block}
         <thead><tr><th>#</th><th>买入日</th><th>竞价</th><th>买入价</th><th>方式</th><th>涨停价</th><th>卖出日</th><th>卖出价</th><th>单笔</th><th>资金</th></tr></thead>
         <tbody id="tb"></tbody>
       </table>
+    </div>
+  </div>
+
+  </div>
+
+  <div id="listWrap" style="display:none">
+    <div class="card">
+      <div class="hd"><b>逐日换股名单</b><span class="legend">每行一只：<code>2026-11-02 002086</code>；只写代码＝接上一笔之后的下一个交易日；空行/划掉的忽略</span></div>
+      <textarea class="ta" id="lst" spellcheck="false" placeholder="2026-11-02 002086&#10;2026-11-03 600261&#10;2026-11-04 000995"></textarea>
+      <div class="rows" style="margin-top:10px">
+        <label class="f"><span>初始资金</span><input type="number" id="cap2" value="10000" step="1000"></label>
+        <label class="f"><span>高开阈值 %</span><input type="number" id="thr2" value="5" step="0.5" min="0"></label>
+        <button class="primary" id="lstGo">计算名单</button>
+        <button class="ghost" id="lstDemo">填入11月示例</button>
+        <span class="legend" id="lstState"></span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="grid">
+        <div class="kpi"><span>期末资金</span><b id="lFinal">—</b></div>
+        <div class="kpi"><span>总收益</span><b id="lRet">—</b></div>
+        <div class="kpi"><span>成交笔数</span><b id="lN">—</b></div>
+        <div class="kpi"><span>胜率</span><b id="lWin">—</b></div>
+        <div class="kpi"><span>最大回撤</span><b id="lMdd">—</b></div>
+        <div class="kpi"><span>平均每笔</span><b id="lAvg">—</b></div>
+        <div class="kpi"><span>跳过 / 空仓</span><b id="lMiss">—</b></div>
+        <div class="kpi"><span>区间</span><b id="lSpan" style="font-size:14px">—</b></div>
+      </div>
+      <div id="lSum" style="font-size:12px;color:var(--dim);margin-top:10px"></div>
+      <div class="hd" style="margin-top:12px"><b>资金曲线</b><span class="legend">按名单逐笔满仓滚，收盘后按次日开盘价结算</span></div>
+      <canvas id="cv2"></canvas>
+      <div class="tw" style="margin-top:12px">
+        <table>
+          <thead><tr><th>#</th><th>买入日</th><th>代码</th><th>竞价</th><th>方式</th><th>买入价</th><th>卖出日</th><th>卖出价</th><th>单笔</th><th>资金</th></tr></thead>
+          <tbody id="tb2"></tbody>
+        </table>
+      </div>
     </div>
   </div>
 
@@ -345,9 +392,10 @@ canvas{width:100%;height:260px;display:block}
     $("tinfo").textContent = trades.length > max ? ("共 " + trades.length + " 笔，显示最近 " + max + " 笔") : ("共 " + trades.length + " 笔");
   }
 
-  function drawChart(curve){
-    lastCurve = curve;
-    var cv = $("cv"), ctx = cv.getContext("2d");
+  function drawChart(curve, cvEl){
+    var cv = cvEl || $("cv");
+    if (!cvEl) lastCurve = curve;
+    var ctx = cv.getContext("2d");
     var dpr = window.devicePixelRatio || 1;
     var w = cv.clientWidth || 900, h = 260;
     cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
@@ -356,7 +404,7 @@ canvas{width:100%;height:260px;display:block}
     if (!curve.length) return;
     var padL = 56, padR = 14, padT = 12, padB = 26;
     var min = Infinity, max = -Infinity;
-    curve.forEach(function(p){ min = Math.min(min, p.v, p.b); max = Math.max(max, p.v, p.b); });
+    curve.forEach(function(p){ min = Math.min(min, p.v); max = Math.max(max, p.v); if (p.b != null){ min = Math.min(min, p.b); max = Math.max(max, p.b); } });
     if (min === max){ min *= 0.95; max *= 1.05; }
     var span = max - min; min -= span * 0.06; max += span * 0.06;
     function X(i){ return padL + (w - padL - padR) * (curve.length <= 1 ? 0 : i / (curve.length - 1)); }
@@ -374,7 +422,7 @@ canvas{width:100%;height:260px;display:block}
       curve.forEach(function(p, i){ var x = X(i), y = Y(p[key]); if (i) ctx.lineTo(x, y); else ctx.moveTo(x, y); });
       ctx.stroke(); ctx.restore();
     }
-    line("b", "#9ca3af", [5, 4]);
+    if (curve[0].b != null) line("b", "#9ca3af", [5, 4]);
     line("v", "#2563eb");
     ctx.fillStyle = "#9aa0a6"; ctx.textAlign = "left"; ctx.textBaseline = "top";
     ctx.fillText(curve[0].d, padL, h - padB + 8);
@@ -420,6 +468,108 @@ canvas{width:100%;height:260px;display:block}
     loadAndRun(true);
   }
 
+  var KL = {};
+  function klGet(code){
+    if (KL[code]) return Promise.resolve(KL[code]);
+    return loadKline(code, "2015-01-01", todayStr()).then(function(r){ KL[code] = r; return r; });
+  }
+  var DEMO = "2026-11-02 002086\n2026-11-03 600261\n2026-11-04 000995\n2026-11-05 600261\n2026-11-06 002578\n2026-11-09 600327\n2026-11-10 600261\n2026-11-11 600327\n2026-11-12 603366\n2026-11-13 603396\n2026-11-16 002157\n2026-11-18 002148\n2026-11-19 002148\n2026-11-20 002771\n2026-11-23 002685\n2026-11-25 600814\n2026-11-26 603960\n2026-11-27 002872\n2026-11-30 603386";
+
+  function setMode(m){
+    var list = (m === "list");
+    $("singleWrap").style.display = list ? "none" : "";
+    $("listWrap").style.display = list ? "" : "none";
+    $("mSingle").className = list ? "" : "on";
+    $("mList").className = list ? "on" : "";
+    window.scrollTo(0, 0);
+  }
+
+  function parseList(){
+    var txt = $("lst").value || "";
+    var baseYear = (($("d1").value || todayStr()).slice(0, 4)) || "2026";
+    var items = [], bad = [];
+    txt.split(/\r?\n/).forEach(function(line){
+      var t = line.replace(/[，,、;；|\t]/g, " ").replace(/\s+/g, " ").trim();
+      if (!t) return;
+      var cm = t.match(/(\d{6})/);
+      if (!cm){ bad.push(line.trim()); return; }
+      var code = cm[1], rest = t.replace(code, " ").replace(/\s+/g, " ").trim(), date = "";
+      var d8 = rest.match(/(\d{8})/);
+      var dm = rest.match(/(\d{4})?\D{0,2}(\d{1,2})\s*[-/月.]\s*(\d{1,2})/);
+      if (d8){ date = d8[1].slice(0,4) + "-" + d8[1].slice(4,6) + "-" + d8[1].slice(6,8); }
+      else if (dm){ var y = dm[1] || baseYear; date = y + "-" + ("0"+dm[2]).slice(-2) + "-" + ("0"+dm[3]).slice(-2); }
+      items.push({ code: code, date: date });
+    });
+    return { items: items, bad: bad };
+  }
+
+  async function runList(){
+    var pr = parseList();
+    if (!pr.items.length){ $("lstState").textContent = "名单是空的"; return; }
+    var init = +$("cap2").value || 10000;
+    var thr = (+$("thr2").value || 0) / 100;
+    var comm = (+$("comm").value || 0) / 100;
+    var stamp = (+$("stamp").value || 0) / 100;
+    var needTouch = $("touch").checked, allowCash = $("cash").checked;
+    $("lstState").textContent = "计算中…（首次要拉 " + pr.items.length + " 只日线）";
+    var eq = init, trades = [], skips = [], curve = [], prevDate = ($("d1").value || "2016-01-01");
+    for (var i = 0; i < pr.items.length; i++){
+      var it = pr.items[i], r;
+      try { r = await klGet(it.code); }
+      catch(e){ skips.push({ d: it.date || "?", code: it.code, why: "行情取不到" }); continue; }
+      var rows = r.rows, idx = -1, k;
+      if (it.date){ for (k = 0; k < rows.length; k++){ if (rows[k].d === it.date){ idx = k; break; } } }
+      else { for (k = 0; k < rows.length; k++){ if (rows[k].d > prevDate){ idx = k; break; } } }
+      if (idx < 0){ skips.push({ d: it.date || "?", code: it.code, why: "这天没有行情" }); continue; }
+      if (idx < 1 || idx + 1 >= rows.length){ skips.push({ d: rows[idx].d, code: it.code, why: "没有次日开盘可卖" }); prevDate = rows[idx].d; continue; }
+      var bar = rows[idx], pcv = rows[idx-1].c, nx = rows[idx+1];
+      var lim = Math.round(pcv * (1 + limitPct(it.code)) * 100) / 100;
+      var gap = bar.o / pcv - 1;
+      prevDate = bar.d;
+      if (bar.h === bar.l && bar.h >= lim - 0.001){ skips.push({ d: bar.d, code: it.code, why: "一字板未开，买不到" }); continue; }
+      var buy, kind = "开盘价";
+      if (gap >= thr){
+        kind = "涨停价"; buy = lim;
+        if (needTouch && bar.h < lim - 0.001 && allowCash){ skips.push({ d: bar.d, code: it.code, why: "高开未触板，空仓" }); continue; }
+      } else { buy = bar.o; }
+      var before = eq;
+      eq = eq / buy * nx.o * (1 - comm) * (1 - comm - stamp);
+      trades.push({ d: bar.d, code: it.code, gap: gap, kind: kind, buy: buy, sd: nx.d, sell: nx.o, ret: eq / before - 1, eq: eq });
+      curve.push({ d: nx.d, v: eq });
+    }
+    var last = trades[trades.length - 1];
+    $("lFinal").textContent = "¥" + fmtMoney(eq);
+    $("lRet").textContent = fmtPct(eq / init - 1);
+    $("lRet").className = cls(eq / init - 1);
+    $("lN").textContent = trades.length + " 笔";
+    var wins = trades.filter(function(x){ return x.ret > 0; }).length;
+    $("lWin").textContent = trades.length ? (wins / trades.length * 100).toFixed(1) + "%" : "—";
+    var peak = init, mdd = 0, sumLog = 0;
+    trades.forEach(function(x){ sumLog += Math.log(1 + x.ret); peak = Math.max(peak, x.eq); mdd = Math.max(mdd, 1 - x.eq / peak); });
+    $("lMdd").textContent = "-" + (mdd * 100).toFixed(2) + "%";
+    $("lMdd").className = "down";
+    $("lAvg").textContent = trades.length ? fmtPct(sumLog / trades.length, 3) : "—";
+    $("lAvg").className = cls(sumLog);
+    $("lMiss").textContent = skips.length + " 笔";
+    $("lSpan").textContent = trades.length ? (trades[0].d + " ~ " + last.sd) : "—";
+    var extra = [];
+    if (skips.length) extra.push("跳过：" + skips.map(function(x){ return x.d + " " + x.code + "（" + x.why + "）"; }).join("、"));
+    if (pr.bad.length) extra.push("看不懂的行：" + pr.bad.join("、"));
+    $("lSum").textContent = "初始 " + fmtMoney(init) + " → 期末 " + fmtMoney(eq) + " · 共 " + trades.length + " 笔可成交 · 胜 " + wins + " 负 " + (trades.length - wins) +
+      " · 数据 腾讯日K · " + extra.join(" · ");
+    var max = 300, list = trades.slice(-max).reverse();
+    $("tb2").innerHTML = list.map(function(x, idx){
+      var n = trades.length - idx;
+      return "<tr><td>" + n + "</td><td>" + x.d + "</td><td>" + x.code + "</td><td class='" + cls(x.gap) + "'>" + fmtPct(x.gap) +
+        "</td><td><span class='tag " + (x.kind === "涨停价" ? "t1" : "t2") + "'>" + x.kind + "</span></td><td>" + x.buy.toFixed(2) +
+        "</td><td>" + x.sd + "</td><td>" + x.sell.toFixed(2) + "</td><td class='" + cls(x.ret) + "'>" + fmtPct(x.ret) +
+        "</td><td>" + fmtMoney(x.eq) + "</td></tr>";
+    }).join("") || "<tr><td colspan='10' style='color:#6b7280'>名单里没有可成交的交易</td></tr>";
+    drawChart(curve, $("cv2"));
+    $("lstState").textContent = "已算 " + trades.length + " 笔";
+    saveState();
+  }
+
   var LSKEY = "fuli_v2", HIST = [];
   function saveState(){
     try{
@@ -430,6 +580,8 @@ canvas{width:100%;height:260px;display:block}
         cap: $("cap").value, thr: $("thr").value,
         comm: $("comm").value, stamp: $("stamp").value,
         touch: $("touch").checked, cash: $("cash").checked,
+        lst: ($("lst").value || ""), cap2: $("cap2").value, thr2: $("thr2").value,
+        mode: $("listWrap").style.display === "none" ? "single" : "list",
         hist: HIST.slice(0, 12)
       }));
     }catch(e){}
@@ -445,7 +597,11 @@ canvas{width:100%;height:260px;display:block}
       ["cap","thr","comm","stamp"].forEach(function(k){ if (st[k] != null && st[k] !== "") $(k).value = st[k]; });
       if (typeof st.touch === "boolean") $("touch").checked = st.touch;
       if (typeof st.cash === "boolean") $("cash").checked = st.cash;
+      if (st.lst) $("lst").value = st.lst;
+      if (st.cap2) $("cap2").value = st.cap2;
+      if (st.thr2) $("thr2").value = st.thr2;
       if (Array.isArray(st.hist)) HIST = st.hist.filter(function(x){ return x && /^\d{6}$/.test(x.code); }).slice(0, 12);
+      if (st.mode === "list") setTimeout(function(){ setMode("list"); }, 0);
     }catch(e){}
   }
   function pushHist(){
