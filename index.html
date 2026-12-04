@@ -7166,7 +7166,7 @@ function ldrReloadStatic(){
   var files = ["kplthdata.js", "ztrsdata.js", "auction925.js", "nvdata.js"], left = files.length, bad = false;
   function finish(){
     if (--left > 0) return;
-    LDRRUN = null; LDRC = {}; LDRDS = ""; LDRTH = "";
+    LDRRUN = null; LDRC = {}; LDRDS = ""; LDRTH = ""; KPLOLD.ok = false; KPLOLD.q = [];
     ldrClearLive();
     LDRLOADING = false;
     if (btn) btn.disabled = false;
@@ -7186,10 +7186,31 @@ function ldrReloadStatic(){
     document.body.appendChild(sc);
   });
 }
+var KPLOLD = { ok: false, busy: false, q: [] };
+function kplOldDay(ds){ return !!(typeof KPLTH !== "undefined" && KPLTH && KPLTH.old && KPLTH.old.indexOf(ds) >= 0); }
+function kplOldLoad(cb){
+  if (KPLOLD.ok){ if (cb) cb(); return; }
+  if (cb) KPLOLD.q.push(cb);
+  if (KPLOLD.busy) return;
+  KPLOLD.busy = true;
+  var sc = document.createElement("script");
+  sc.src = "kplth_old.js?v=20261205";
+  sc.onload = function(){
+    try { var o = window.KPLTH_OLD; if (o && o.d && typeof KPLTH !== "undefined") { for (var k in o.d) KPLTH.d[k] = o.d[k]; } } catch(e){}
+    KPLOLD.ok = true; KPLOLD.busy = false;
+    try { LDRC = {}; LDRTH = ""; LDRRUN = null; } catch(e){}
+    var q = KPLOLD.q; KPLOLD.q = [];
+    q.forEach(function(f){ try { f(); } catch(e){} });
+  };
+  sc.onerror = function(){ KPLOLD.busy = false; KPLOLD.q = []; };
+  document.head.appendChild(sc);
+}
 function ldrStaticDays(){                   // 可回看的静态交易日（早→晚，不含盘中实时）
   var ks = [], k;
   if (typeof KPLTH !== 'undefined' && KPLTH && KPLTH.days) ks = KPLTH.days.slice();
   if (typeof ZTRS !== 'undefined' && ZTRS && ZTRS.d){ for (k in ZTRS.d) if (ZTRS.d.hasOwnProperty(k) && ks.indexOf(k) < 0) ks.push(k); }
+  var ko = (typeof KPLTH !== "undefined" && KPLTH && KPLTH.old) ? KPLTH.old : [];
+  for (var zi = 0; zi < ko.length; zi++) if (ks.indexOf(ko[zi]) < 0) ks.push(ko[zi]);
   ks.sort(); return ks;
 }
 function ldrDays(){                       // 静态历史 + 当天盘中实时
@@ -7465,6 +7486,11 @@ function renderLDR(){
   var el = document.getElementById('ldrLv'); if (!el) return;
   var ds = ldrCur();
   if (!ds){ el.innerHTML = '<div class="empty" style="padding:10px 0">还没有开盘啦题材数据</div>'; return; }
+  if (typeof kplOldDay === "function" && kplOldDay(ds) && !kthDay(ds) && !KPLOLD.ok){
+    el.textContent = String.fromCharCode(36733,20837) + " " + ldrIso(ds) + " " + String.fromCharCode(21382,21490,39064,26448) + String.fromCharCode(8230);
+    kplOldLoad(function(){ try { renderLDR(); } catch(e){} });
+    return;
+  }
   var A = ldrAgg(ds);
   var live = (ds === LDRLIVE.day && !kthDay(ds) && LDRLIVE.rows.length > 0);
   if (!A || !A.rows.length){ el.innerHTML = '<div class="empty" style="padding:10px 0">这一天没有涨停股</div>'; return; }
