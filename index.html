@@ -5255,6 +5255,9 @@ function attempt(T, round, seq, ov){        // ov = 直接用给定名单（离�
   });
   return _p0.then(function(res){
     if (!res.pool.length) return false;
+    // 东财涨停池偶发同一只票返回两行（分页重叠）→ 先去重，否则榜单会重复、涨停家数也会虚高
+    (function(){ var _s={}, _u=[]; res.pool.forEach(function(x){ var _c=String(x.c); if(_s[_c]) return; _s[_c]=1; _u.push(x); });
+      if (_u.length !== res.pool.length) res.pool = _u; })();
     poolPut(ymdDash(ymd(T)), res);
     var codes = res.pool.map(function(x){ return x.c; });
     var done = 0;
