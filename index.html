@@ -423,6 +423,52 @@
   .tbTag.hi{color:#c02c2c;border-color:#c02c2c;font-weight:600;background:rgba(192,44,44,.07)}
   .tbTag.mid{color:#e07a1f;border-color:#e07a1f;background:rgba(224,122,31,.07)}
   #tbTbl .thlink{font-weight:600}
+
+/* ===== 当日龙虎榜席位（连板梯队点击） ===== */
+#lhbWrap{position:fixed;inset:0;z-index:125;background:rgba(0,0,0,.42);display:none;align-items:center;justify-content:center;padding:10px;box-sizing:border-box}
+#lhbBox{width:min(1040px,97vw);height:min(86vh,820px);background:var(--panel);border:1px solid var(--border);border-radius:12px;box-shadow:0 12px 36px rgba(0,0,0,.35);display:flex;flex-direction:column;overflow:hidden}
+#lhbBar{padding:8px 10px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:8px;background:var(--chip);flex-wrap:wrap}
+#lhbBar b#lhbTitle{font-size:13px}
+#lhbSub{font-size:12px;color:var(--muted)}
+#lhbDate{font-size:12px;padding:3px 5px;border:1px solid var(--border);border-radius:6px;background:var(--panel);color:var(--fg)}
+#lhbBody{flex:1;overflow:auto;padding:12px 14px;-webkit-overflow-scrolling:touch}
+#lhbMsg.lhbEmpty{border:1px dashed var(--border);border-radius:10px;padding:18px 14px;text-align:center;color:var(--muted);font-size:12.5px;line-height:1.7}
+#lhbMsg.lhbEmpty b{display:block;color:var(--fg);font-size:13px;margin-bottom:3px}
+#lhbMsg.lhbEmpty p{margin:0}
+#lhbMsg.lhbEmpty a{color:#2563eb}
+.lhbKpis{display:flex;flex-wrap:wrap;gap:8px}
+.lhbKpi{min-width:104px;flex:1 1 104px;border:1px solid var(--border);border-radius:8px;padding:6px 8px;background:var(--chip);box-sizing:border-box}
+.lhbKpi i{display:block;font-style:normal;font-size:11px;color:var(--muted)}
+.lhbKpi b{display:block;font-size:15px;line-height:1.35;font-variant-numeric:tabular-nums}
+.lhbKpi em{display:block;font-style:normal;font-size:11px;color:var(--muted)}
+.lhbMeta2{font-size:11.5px;color:var(--muted);margin:8px 0 0;line-height:1.6}
+.lhbReason{font-size:12px;line-height:1.6;margin:8px 0 0;padding:7px 9px;border-left:3px solid #c02c2c;background:rgba(192,44,44,.05);border-radius:0 6px 6px 0;word-break:break-all}
+.lhbStruct{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:11.5px}
+.lhbStructT{color:var(--muted);font-size:11px}
+.lhbChip{border:1px solid var(--border);border-radius:999px;padding:1px 8px;background:var(--panel);white-space:nowrap}
+.lhbChip b{font-variant-numeric:tabular-nums}
+.lhbGrid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.lhbGrid h4{margin:0 0 4px;font-size:12.5px}
+.lhbGrid h4 span{font-size:10.5px;color:var(--muted);font-weight:400;margin-left:4px}
+.lhbTable{width:100%;border-collapse:collapse;font-size:11.5px;table-layout:fixed}
+.lhbTable th{padding:4px 5px;border-bottom:1px solid var(--border);color:var(--muted);font-weight:600;text-align:left;font-size:11px}
+.lhbTable th.num,.lhbTable td.num{text-align:right;white-space:nowrap;font-variant-numeric:tabular-nums;width:64px}
+.lhbTable td{padding:5px 5px;border-bottom:1px solid var(--border);vertical-align:top}
+.lhbTable td.lhbSeat{word-break:break-all;line-height:1.35}
+.lhbTable td.lhbSeat b{font-weight:600;color:var(--fg)}
+.lhbSst{display:block;font-size:10px;color:var(--muted);margin-top:1px;line-height:1.35}
+.lhbTag{display:inline-block;font-size:9.5px;line-height:14px;padding:0 4px;border-radius:4px;margin-left:3px;font-style:normal;vertical-align:1px;white-space:nowrap}
+.lhbTag.inst{background:#eef2ff;color:#4f46e5}
+.lhbTag.north{background:#e8f7f0;color:#0f7a55}
+.lhbTag.retail{background:#fff3e0;color:#b45309}
+.lhbTag.youzi{background:#fdecec;color:#b91c1c}
+.lhbTable td.up,.lhbKpi b.up,.lhbSst b.up,.lhbChip b.up{color:#c02c2c}
+.lhbTable td.dn,.lhbKpi b.dn,.lhbSst b.dn,.lhbChip b.dn{color:#12805c}
+#ldrLv .lhbb{font-style:normal;font-size:9.5px;line-height:14px;padding:0 3px;border-radius:4px;border:1px solid currentColor;margin-left:3px;vertical-align:1px;white-space:nowrap}
+#ldrLv .lhbb.up{color:#c02c2c;background:rgba(192,44,44,.08)}
+#ldrLv .lhbb.dn{color:#12805c;background:rgba(18,128,92,.08)}
+@media(max-width:760px){#lhbBox{height:92vh;width:98vw}#lhbBody{padding:9px}.lhbGrid{grid-template-columns:1fr}.lhbKpi{min-width:86px}.lhbTable{font-size:11px}.lhbTable th.num,.lhbTable td.num{width:52px}}
+/* ===== /当日龙虎榜席位 ===== */
 </style>
 </head>
 <body>
@@ -435,7 +481,7 @@
     <div class="bar">
       <button id="btnRefresh" class="active">刷新最新</button>
       <button id="recalcBtn" title="清掉当天缓存，把名单 / 行情 / 板块 / 情绪序列全部重新抓一遍">重算</button>
-      <button id="rvBtn">复盘本</button><button id="plBtn" title="输入代码或股票名，看断板次日怎么办 + 压力/支撑位">持仓纪律</button><button id="seatxBtn" title="龙虎榜席位结构对照（A 榜单日席位结构 / B 席位特征×次日表现 / C 买一占比条件拆解 / D 最新一档龙虎榜明细 / E 最近高连板股活跃席位 / F 龙虎榜板块活跃）">龙虎榜席位 ▸</button><button id="ldrBtn" title="当晚复盘连板梯队：按板位分组，题材带当天涨停家数，点题材筛选，点个股看K线">连板梯队 ▸</button><button id="entryBtn" title="从最近完整交易日的连板股里，按筹码峰（首板收盘）、出货嫌疑和今日竞价，筛出现在还能不能接力进场；点开可实时刷新">接力进场 ▸</button><button id="fuliBtn" onclick="location.href='fuli.html'" title="复利计算器：高开按涨停价打板、低开按开盘价买，次日开盘卖，全仓复利">复利 ▸</button>
+      <button id="rvBtn">复盘本</button><button id="plBtn" title="输入代码或股票名，看断板次日怎么办 + 压力/支撑位">持仓纪律</button><button id="seatxBtn" title="龙虎榜席位结构对照（A 榜单日席位结构 / B 席位特征×次日表现 / C 买一占比条件拆解 / D 最新一档龙虎榜明细 / E 最近高连板股活跃席位 / F 龙虎榜板块活跃）">龙虎榜席位 ▸</button><button id="ldrBtn" title="当晚复盘连板梯队：按板位分组，题材带当天涨停家数，点题材筛选，点个股看当日龙虎榜（Shift+点看K线）">连板梯队 ▸</button><button id="entryBtn" title="从最近完整交易日的连板股里，按筹码峰（首板收盘）、出货嫌疑和今日竞价，筛出现在还能不能接力进场；点开可实时刷新">接力进场 ▸</button><button id="fuliBtn" onclick="location.href='fuli.html'" title="复利计算器：高开按涨停价打板、低开按开盘价买，次日开盘卖，全仓复利">复利 ▸</button>
       <span id="status">正在加载…</span>
     <span id="verNote" style="color:#667;font-size:12px;margin-left:8px"></span>
     </div>
@@ -8120,7 +8166,7 @@ function ldrPaint(){
         + ' · 题材：' + (fts.map(function(x){ return x.t + x.n; }).join(' / ') || '—')
         + (ln ? ' · 分时直线：' + ldrHM(ln.s) + ' 起拉，' + ln.d + ' 分钟 +' + ln.g + '%，最大回撤 ' + ln.dd + '%' : '')
         + (r.live ? ' · 盘中实时（题材' + (r.tagSrc === '同花顺' ? '用同花顺涨停原因兜底' : (r.tagSrc === '行业' ? '用东财行业兜底' : '沿用昨日开盘啦')) + '）' : '')
-        + '（点开看K线）' + (zt ? ' · ' + (zt === 'Y' ? '一字板（开盘即涨停、全天没开板）' : 'T字板（开盘涨停、盘中开板后回封）') : '');
+        + '（点开看当日龙虎榜 · Shift+点看K线）' + (zt ? ' · ' + (zt === 'Y' ? '一字板（开盘即涨停、全天没开板）' : 'T字板（开盘涨停、盘中开板后回封）') : '');
       var ndm = !nodeIsDay(ds) && !!nodeSet()[r.c];   // 节点日当天不重复打标（当天首板本来就全是节点）
       if (ndm) ttl += ' · ◆节点票（节点日首板，今天 ' + b + ' 板）';
       h += '<a class="kbtn lvS' + (b >= 3 ? ' hot' : '') + (b === 1 ? ' lv1' : '') + (ndm ? ' nd' : '') + '" data-kc="' + r.c + '" data-kn="' + esc(r.n) + '" data-kd="' + ds + '" data-lb="' + b + '" title="' + esc(ttl) + '">'
@@ -8132,6 +8178,7 @@ function ldrPaint(){
     h += '</span></div>';
   });
   tb.innerHTML = h;
+  if (window.lhbAfterPaint) { try { window.lhbAfterPaint(ds); } catch(e){} }
 }
 // ===== 节点票：标一个交易日 → 这一天的首板全部算节点票，之后按天显示它们到了几板 =====
 var LDRNODE = false;                                  // 兼容旧引用；节点不再用「标记模式」
@@ -11175,5 +11222,388 @@ vfInit();
 <script src="relay-table.js"></script>
 <script src="bkdata.js"></script>
 <script src="bkpanel.js"></script>
+
+<!-- ===== 当日龙虎榜席位弹层 ===== -->
+<div id="lhbWrap" aria-hidden="true">
+  <div id="lhbBox" role="dialog" aria-modal="true" aria-labelledby="lhbTitle">
+    <div id="lhbBar">
+      <b id="lhbTitle">当日龙虎榜</b>
+      <span id="lhbSub"></span>
+      <span style="display:inline-flex;align-items:center;gap:4px;margin-left:auto;flex-wrap:wrap">
+        <input type="date" id="lhbDate" title="切换日期，看该股当天的龙虎榜">
+        <button id="lhbRefresh" title="重新抓取东方财富龙虎榜（收盘后约17:00发布）">刷新</button>
+        <button id="lhbKl" title="看这只票的日K">看K线</button>
+        <button id="lhbClose">关闭</button>
+      </span>
+    </div>
+    <div id="lhbBody">
+      <div id="lhbMsg" class="lhbEmpty">加载中…</div>
+      <div id="lhbMain" style="display:none">
+        <div id="lhbSum"></div>
+        <div class="lhbGrid">
+          <div><h4>买方席位 TOP5</h4><table class="lhbTable" id="lhbBuy"></table></div>
+          <div><h4>卖方席位 TOP5</h4><table class="lhbTable" id="lhbSell"></table></div>
+        </div>
+        <p class="fineprint" id="lhbNote" style="margin:10px 0 0"></p>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- ===== /当日龙虎榜席位弹层 ===== -->
+
+
+<!-- ===== 当日龙虎榜席位脚本 ===== -->
+<script>
+/* 连板梯队点击个股：抓取该股当天收盘后的龙虎榜席位（东方财富 JSONP）。
+   数据口径：D 日龙虎榜通常 D 日 17:00 后发布；每次打开/切日期都重新抓，
+   今日无数据时每 60 秒自动重试。 */
+(function(){
+  var EM = "https://datacenter-web.eastmoney.com/api/data/v1/get";
+  var MEM_MS = 5 * 60 * 1000, BULK_MS = 5 * 60 * 1000;
+  var mem = {}, bulk = {}, cbN = 0, reqN = 0, retryTimer = 0, seatIdx = null, cur = null;
+
+  function el(id){ return document.getElementById(id); }
+  function pad2(n){ return (n < 10 ? "0" : "") + n; }
+  function todayIso(){ var d = new Date(); return d.getFullYear() + "-" + pad2(d.getMonth()+1) + "-" + pad2(d.getDate()); }
+  function isoOf(v){
+    v = String(v == null ? "" : v).trim();
+    if (/^\d{8}$/.test(v)) return v.slice(0,4) + "-" + v.slice(4,6) + "-" + v.slice(6,8);
+    return v.slice(0,10);
+  }
+  function escH(s){
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function(c){
+      return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c];
+    });
+  }
+  function num(v){ v = +v; return isFinite(v) ? v : 0; }
+  function fmtAmt(v, signed){
+    v = num(v);
+    var sign = signed ? (v > 0 ? "+" : (v < 0 ? "-" : "")) : (v < 0 ? "-" : "");
+    var a = Math.abs(v), body;
+    if (a >= 1e8) body = (a / 1e8).toFixed(2) + "亿";
+    else if (a >= 1e4) body = (a / 1e4).toFixed(0) + "万";
+    else body = a.toFixed(0);
+    return sign + body;
+  }
+  function fmtPct(v){ v = +v; if (!isFinite(v)) return "—"; return (v > 0 ? "+" : "") + v.toFixed(2) + "%"; }
+  function fmtCap(v){ v = +v; return v > 0 ? (v / 1e8).toFixed(2) + "亿" : "—"; }
+  function shortSeat(n){
+    var s = String(n == null ? "" : n);
+    return s.replace(/股份有限公司/g,"").replace(/证券有限责任公司/g,"").replace(/有限责任公司/g,"")
+      .replace(/有限公司/g,"").replace(/证券营业部$/,"").replace(/营业部$/,"").replace(/分公司$/,"")
+      .replace(/证券/g,"").trim() || s;
+  }
+  function normSeat(n){
+    return shortSeat(n).replace(/[\s\u3000（）()·．.\-_、]/g,"");
+  }
+  function seatTypeOf(n){
+    if (typeof window.seatType === "function") return window.seatType(n);
+    n = String(n || "");
+    if (/东方财富.*(拉萨|昌都|山南|林芝|日喀则|达孜)|浙江互联网/.test(n)) return "retail";
+    if (/机构专用/.test(n)) return "inst";
+    if (/股通|香港中央结算/.test(n)) return "north";
+    return "youzi";
+  }
+  function seatLabel(k){ return k === "inst" ? "机构" : (k === "north" ? "北向" : (k === "retail" ? "散户" : "游资")); }
+  function buildSeatIdx(){
+    seatIdx = {};
+    try {
+      var S = (window.LHBSEAT && window.LHBSEAT.seats) || [];
+      for (var i = 0; i < S.length; i++){
+        var k = normSeat(S[i][0]);
+        if (k && !seatIdx[k]) seatIdx[k] = S[i];
+      }
+    } catch(e){}
+  }
+  function seatStatOf(name){
+    if (!window.LHBSEAT) return null;
+    if (!seatIdx) buildSeatIdx();
+    var k = normSeat(name), s = seatIdx[k];
+    if (!s && k.length >= 5){
+      for (var kk in seatIdx){
+        if (kk.length >= 5 && (k.indexOf(kk) >= 0 || kk.indexOf(k) >= 0)){ s = seatIdx[kk]; break; }
+      }
+    }
+    if (!s) return null;
+    var big = s[1] == null ? null : +s[1], avg = s[2] == null ? null : +s[2], n = +s[3] || 0;
+    if (!n) return null;
+    return { big: big, avg: avg, n: n };
+  }
+
+  function jsonp(url, cb){
+    var name = "__lhb_cb_" + Date.now().toString(36) + "_" + (++cbN);
+    var sc = document.createElement("script"), done = false;
+    var to = setTimeout(function(){ fin(new Error("timeout")); }, 12000);
+    function fin(err, data){
+      if (done) return; done = true; clearTimeout(to);
+      try { delete window[name]; } catch(e){ window[name] = undefined; }
+      if (sc.parentNode) sc.parentNode.removeChild(sc);
+      cb(err, data);
+    }
+    window[name] = function(data){ fin(null, data); };
+    sc.onerror = function(){ fin(new Error("script load failed")); };
+    sc.src = url + (url.indexOf("?") >= 0 ? "&" : "?") + "callback=" + encodeURIComponent(name);
+    document.head.appendChild(sc);
+  }
+  function api(report, filter, pageSize){
+    var url = EM + "?reportName=" + report + "&columns=ALL&pageSize=" + (pageSize || 50)
+      + "&pageNumber=1&source=WEB&client=WEB&filter=" + encodeURIComponent(filter);
+    return new Promise(function(resolve, reject){
+      jsonp(url, function(err, j){
+        if (err) return reject(err);
+        if (!j || j.success === false) return reject(new Error((j && j.message) || "empty"));
+        resolve((j.result && j.result.data) || []);
+      });
+    });
+  }
+  function fDate(date, code){
+    var q = String.fromCharCode(39);
+    return "(TRADE_DATE=" + q + date + q + ")" + (code ? "(SECURITY_CODE=\"" + code + "\")" : "");
+  }
+  function pickMax(rows, key){
+    var v = 0;
+    (rows || []).forEach(function(r){ var x = num(r[key]); if (Math.abs(x) > Math.abs(v)) v = x; });
+    return v;
+  }
+  function mergeSum(rows){
+    if (!rows || !rows.length) return null;
+    var reasons = [], explains = [], seen = {}, r = rows[0];
+    rows.forEach(function(x){
+      var a = x.EXPLANATION || ""; if (a && !seen[a]){ seen[a] = 1; reasons.push(a); }
+      var b = x.EXPLAIN || ""; if (b && explains.indexOf(b) < 0) explains.push(b);
+    });
+    return { row: r, reasons: reasons, explains: explains,
+      net: pickMax(rows, "BILLBOARD_NET_AMT"), buy: pickMax(rows, "BILLBOARD_BUY_AMT"),
+      sell: pickMax(rows, "BILLBOARD_SELL_AMT"), deal: pickMax(rows, "BILLBOARD_DEAL_AMT"),
+      amount: pickMax(rows, "ACCUM_AMOUNT"), ratio: pickMax(rows, "DEAL_AMOUNT_RATIO"),
+      chg: num(r.CHANGE_RATE), turn: num(r.TURNOVERRATE), cap: num(r.FREE_MARKET_CAP), close: num(r.CLOSE_PRICE) };
+  }
+  function inferSum(data){
+    if (data.sum) return data.sum;
+    var r = (data.buy && data.buy[0]) || (data.sell && data.sell[0]);
+    if (!r) return null;
+    return { row: r, reasons: [r.EXPLANATION || ""].filter(Boolean), explains: [],
+      net: 0, buy: 0, sell: 0, deal: 0, amount: 0, ratio: 0,
+      chg: num(r.CHANGE_RATE), turn: 0, cap: 0, close: num(r.CLOSE_PRICE) };
+  }
+  function fetchLhb(code, date){
+    var key = date + "|" + code, hit = mem[key];
+    if (hit && Date.now() - hit.t < MEM_MS) return Promise.resolve(hit.data);
+    var f = fDate(date, code);
+    return Promise.all([
+      api("RPT_DAILYBILLBOARD_DETAILSNEW", f, 50).catch(function(){ return []; }),
+      api("RPT_BILLBOARD_DAILYDETAILSBUY", f, 50).catch(function(){ return []; }),
+      api("RPT_BILLBOARD_DAILYDETAILSSELL", f, 50).catch(function(){ return []; })
+    ]).then(function(a){
+      var data = { date: date, code: code, sum: mergeSum(a[0]), buy: a[1] || [], sell: a[2] || [], at: Date.now() };
+      mem[key] = { t: Date.now(), data: data };
+      return data;
+    });
+  }
+  function fetchBulk(ds){
+    ds = isoOf(ds).replace(/-/g, "");
+    var hit = bulk[ds];
+    if (hit && Date.now() - hit.t < BULK_MS) return Promise.resolve(hit.map);
+    return api("RPT_DAILYBILLBOARD_DETAILSNEW", fDate(isoOf(ds), ""), 500).then(function(rows){
+      var map = {};
+      (rows || []).forEach(function(r){
+        var c = r.SECURITY_CODE; if (!c) return;
+        var o = map[c] || (map[c] = { code: c, name: r.SECURITY_NAME_ABBR || "", net: 0, buy: 0, sell: 0, chg: num(r.CHANGE_RATE), reasons: [] });
+        var net = num(r.BILLBOARD_NET_AMT);
+        if (Math.abs(net) > Math.abs(o.net)) o.net = net;
+        o.buy = Math.max(o.buy, num(r.BILLBOARD_BUY_AMT));
+        o.sell = Math.max(o.sell, num(r.BILLBOARD_SELL_AMT));
+        var x = r.EXPLANATION || r.EXPLAIN || "";
+        if (x && o.reasons.indexOf(x) < 0) o.reasons.push(x);
+      });
+      bulk[ds] = { t: Date.now(), map: map };
+      return map;
+    });
+  }
+  function markLadder(map){
+    var root = document.getElementById("ldrLv"); if (!root || !map) return;
+    var nodes = root.querySelectorAll("a.lvS[data-kc]");
+    for (var i = 0; i < nodes.length; i++){
+      var a = nodes[i];
+      if (a.querySelector(".lhbb")) continue;
+      var r = map[a.getAttribute("data-kc")]; if (!r) continue;
+      var em = document.createElement("em");
+      em.className = "lhbb " + (r.net >= 0 ? "up" : "dn");
+      em.textContent = "榜";
+      em.title = "当日龙虎榜：净" + (r.net >= 0 ? "买 " : "卖 ") + fmtAmt(Math.abs(r.net)) + (r.reasons[0] ? "（" + r.reasons[0] + "）" : "");
+      a.appendChild(em);
+    }
+  }
+  function afterPaint(ds){
+    ds = isoOf(ds).replace(/-/g, "");
+    if (!ds) return;
+    var hit = bulk[ds];
+    if (hit && Date.now() - hit.t < BULK_MS){ markLadder(hit.map); return; }
+    fetchBulk(ds).then(function(map){ markLadder(map); }).catch(function(){});
+  }
+
+  function topRows(rows, field){
+    var m = {}, arr = [];
+    (rows || []).forEach(function(r){
+      var k = normSeat(r.OPERATEDEPT_NAME || "");
+      if (!k) return;
+      if (!m[k] || Math.abs(num(r[field])) > Math.abs(num(m[k][field]))) m[k] = r;
+    });
+    Object.keys(m).forEach(function(k){ arr.push(m[k]); });
+    arr.sort(function(a, b){ return num(b[field]) - num(a[field]); });
+    return arr.slice(0, 5);
+  }
+  function tableHtml(rows, field, total){
+    var h = '<thead><tr><th>席位</th><th class="num">买入</th><th class="num">卖出</th><th class="num">净额</th><th class="num">占比</th></tr></thead><tbody>';
+    if (!rows.length) return h + '<tr><td colspan="5" style="color:var(--muted)">无席位数据</td></tr></tbody>';
+    rows.forEach(function(r){
+      var nm = r.OPERATEDEPT_NAME || "?";
+      var buy = num(r.BUY), sell = num(r.SELL), net = r.NET != null ? num(r.NET) : buy - sell;
+      var t = seatTypeOf(nm), st = seatStatOf(nm);
+      var pct = total > 0 ? Math.abs(field === "BUY" ? buy : sell) / total * 100 : null;
+      var stat = st ? '<span class="lhbSst">历史次日 <b class="' + (st.avg > 0 ? "up" : (st.avg < 0 ? "dn" : "")) + '">' + fmtPct(st.avg) + '</b> · 大面 ' + (st.big == null ? "—" : st.big.toFixed(0) + "%") + ' · ' + st.n + '笔</span>' : '';
+      h += '<tr>'
+        + '<td class="lhbSeat"><b title="' + escH(nm) + '">' + escH(shortSeat(nm)) + '</b><span class="lhbTag ' + t + '">' + seatLabel(t) + '</span>' + stat + '</td>'
+        + '<td class="num">' + fmtAmt(buy) + '</td>'
+        + '<td class="num">' + fmtAmt(sell) + '</td>'
+        + '<td class="num ' + (net > 0 ? "up" : (net < 0 ? "dn" : "")) + '">' + fmtAmt(net, true) + '</td>'
+        + '<td class="num">' + (pct == null ? "—" : pct.toFixed(1) + "%") + '</td>'
+        + '</tr>';
+    });
+    return h + '</tbody>';
+  }
+  function structHtml(buy, sell){
+    var seen = {}, agg = { inst: 0, north: 0, retail: 0, youzi: 0 };
+    (buy || []).concat(sell || []).forEach(function(r){
+      var nm = r.OPERATEDEPT_NAME || "", k = normSeat(nm) + "|" + Math.round(num(r.BUY)) + "|" + Math.round(num(r.SELL));
+      if (!k || seen[k]) return; seen[k] = 1;
+      var t = seatTypeOf(nm), net = r.NET != null ? num(r.NET) : num(r.BUY) - num(r.SELL);
+      agg[t] = (agg[t] || 0) + net;
+    });
+    var h = '<span class="lhbStructT">席位结构（前5买卖席位净额）</span>';
+    [["inst","机构"],["north","北向"],["retail","散户"],["youzi","游资"]].forEach(function(x){
+      var v = agg[x[0]] || 0;
+      h += '<span class="lhbChip ' + x[0] + '">' + x[1] + ' <b class="' + (v > 0 ? "up" : (v < 0 ? "dn" : "")) + '">' + fmtAmt(v, true) + '</b></span>';
+    });
+    return h;
+  }
+  function render(data){
+    var s = inferSum(data);
+    var buy = data.buy || [], sell = data.sell || [];
+    var bt = topRows(buy, "BUY"), st = topRows(sell, "SELL");
+    var buyTotal = s ? s.buy : 0, sellTotal = s ? s.sell : 0;
+    if (!buyTotal) bt.forEach(function(r){ buyTotal += num(r.BUY); });
+    if (!sellTotal) st.forEach(function(r){ sellTotal += num(r.SELL); });
+    var buy1 = bt.length ? num(bt[0].BUY) : 0, sell1 = st.length ? num(st[0].SELL) : 0;
+    var chg = s ? s.chg : 0, close = s ? s.close : 0;
+    function kpi(label, val, sub, cls){
+      return '<div class="lhbKpi"><i>' + label + '</i><b class="' + (cls || "") + '">' + val + '</b>' + (sub ? '<em>' + sub + '</em>' : '') + '</div>';
+    }
+    var h = '<div class="lhbKpis">'
+      + kpi("收盘", close ? close.toFixed(2) : "—", fmtPct(chg), chg > 0 ? "up" : (chg < 0 ? "dn" : ""))
+      + kpi("龙虎榜净买", fmtAmt(s ? s.net : 0, true), "", s && s.net > 0 ? "up" : (s && s.net < 0 ? "dn" : ""))
+      + kpi("买入合计", fmtAmt(buyTotal), "")
+      + kpi("卖出合计", fmtAmt(sellTotal), "")
+      + kpi("买一占比", buyTotal > 0 ? (buy1 / buyTotal * 100).toFixed(1) + "%" : "—", "")
+      + kpi("卖一占比", sellTotal > 0 ? (sell1 / sellTotal * 100).toFixed(1) + "%" : "—", "")
+      + '</div>';
+    var meta = [];
+    if (s && s.turn) meta.push("换手 " + s.turn.toFixed(2) + "%");
+    if (s && s.cap) meta.push("流通市值 " + fmtCap(s.cap));
+    if (s && s.ratio) meta.push("龙虎榜成交占全市场 " + s.ratio.toFixed(2) + "%");
+    if (meta.length) h += '<div class="lhbMeta2">' + meta.join(" · ") + '</div>';
+    var reasons = (s && s.reasons && s.reasons.length) ? s.reasons : [];
+    var explains = (s && s.explains) || [];
+    var reason = reasons.length ? reasons.join("；") : (explains[0] || "");
+    if (reason) h += '<div class="lhbReason"><b>上榜原因</b>：' + escH(reason) + '</div>';
+    h += '<div class="lhbStruct" id="lhbStruct">' + structHtml(buy, sell) + '</div>';
+    el("lhbSum").innerHTML = h;
+    el("lhbBuy").innerHTML = tableHtml(bt, "BUY", buyTotal);
+    el("lhbSell").innerHTML = tableHtml(st, "SELL", sellTotal);
+    el("lhbNote").textContent = "数据源：东方财富龙虎榜（同一席位多理由上榜已去重；历史次日统计来自本机 lhbdata.js）。";
+    el("lhbMsg").style.display = "none";
+    el("lhbMain").style.display = "block";
+    el("lhbSub").textContent = (cur ? cur.date : "") + " · 收盘后发布";
+  }
+  function showEmpty(data, msg){
+    el("lhbMain").style.display = "none";
+    var m = el("lhbMsg"); m.style.display = "block"; m.className = "lhbEmpty";
+    var d = cur ? cur.date : "", today = todayIso(), txt = msg || "";
+    if (!txt){
+      if (d > today) txt = "所选日期还没到。";
+      else if (d === today){
+        var mins = new Date().getHours() * 60 + new Date().getMinutes();
+        txt = mins < 17 * 60 ? "今日龙虎榜通常 17:00 后发布；收盘后会自动重试。" : "今日龙虎榜还没出来（通常 17:00–18:00 发布），60 秒后自动重试。";
+      } else txt = "该股当日未上龙虎榜（或当日无榜单数据）。";
+    }
+    var link = cur ? '<div style="margin-top:8px"><a href="https://data.eastmoney.com/stock/lhb/' + encodeURIComponent(cur.code) + '.html" target="_blank" rel="noopener">去东方财富看该股龙虎榜 ↗</a></div>' : "";
+    m.innerHTML = '<b>' + escH(cur ? (cur.name + " " + cur.code + " · " + cur.date) : "当日龙虎榜") + '</b><p>' + escH(txt) + '</p>' + link;
+  }
+  function scheduleRetry(){
+    clearTimeout(retryTimer);
+    if (!cur || cur.date !== todayIso()) return;
+    if (new Date().getHours() >= 22) return;
+    retryTimer = setTimeout(function(){ if (cur) load(); }, 60000);
+  }
+  function load(){
+    if (!cur) return;
+    var my = ++reqN;
+    clearTimeout(retryTimer);
+    el("lhbMain").style.display = "none";
+    var m = el("lhbMsg"); m.style.display = "block"; m.className = "lhbEmpty";
+    m.innerHTML = '<b>' + escH(cur.name + " " + cur.code + " · " + cur.date) + '</b><p>正在抓取东方财富龙虎榜席位…</p>';
+    fetchLhb(cur.code, cur.date).then(function(data){
+      if (my !== reqN || !cur) return;
+      if ((!data.buy || !data.buy.length) && (!data.sell || !data.sell.length) && !data.sum){ showEmpty(data); scheduleRetry(); return; }
+      render(data);
+    }).catch(function(err){
+      if (my !== reqN || !cur) return;
+      showEmpty(null, "抓取失败：" + (err && err.message ? err.message : "网络错误") + "；点「刷新」重试");
+    });
+  }
+  function open(code, name, ds){
+    if (!code) return;
+    cur = { code: code, name: name || code, date: isoOf(ds) || todayIso() };
+    var w = el("lhbWrap"); if (!w) return;
+    w.style.display = "flex"; w.setAttribute("aria-hidden", "false");
+    el("lhbTitle").textContent = "当日龙虎榜 · " + (name || code) + " " + code;
+    el("lhbDate").value = cur.date; el("lhbDate").max = todayIso();
+    load();
+  }
+  function close(){
+    clearTimeout(retryTimer); reqN++; cur = null;
+    var w = el("lhbWrap"); if (w){ w.style.display = "none"; w.setAttribute("aria-hidden", "true"); }
+  }
+
+  // 点击连板梯队个股 → 当日龙虎榜；Shift+点击 → 原来的 K 线
+  document.addEventListener("click", function(e){
+    var a = e.target && e.target.closest ? e.target.closest("#ldrLv a.lvS[data-kc]") : null;
+    if (!a) return;
+    var code = a.getAttribute("data-kc"), name = a.getAttribute("data-kn") || code, ds = a.getAttribute("data-kd") || "";
+    if (e.shiftKey){
+      e.preventDefault(); e.stopPropagation();
+      if (typeof klOpen === "function") klOpen(code, name, ds, null);
+      return;
+    }
+    e.preventDefault(); e.stopPropagation();
+    open(code, name, ds);
+  }, true);
+
+  var wrap = el("lhbWrap");
+  if (wrap){
+    wrap.addEventListener("click", function(e){ if (e.target === wrap) close(); });
+    el("lhbClose").addEventListener("click", close);
+    el("lhbRefresh").addEventListener("click", function(){ if (cur) load(); });
+    el("lhbKl").addEventListener("click", function(){ if (cur && typeof klOpen === "function") klOpen(cur.code, cur.name, cur.date, null); });
+    el("lhbDate").addEventListener("change", function(){ if (!cur) return; var v = isoOf(this.value); if (!v) return; cur.date = v; load(); });
+    document.addEventListener("keydown", function(e){ if (e.key !== "Escape" || wrap.style.display === "none") return; e.preventDefault(); e.stopImmediatePropagation(); close(); }, true);
+  }
+
+  window.lhbAfterPaint = afterPaint;
+  window.__lhbOpen = function(code, name, date){ open(code, name, date); };
+})();
+</script>
+
+
 </body>
 </html>
