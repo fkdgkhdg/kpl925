@@ -107,6 +107,13 @@
   #ldrLv .lvS:hover i{color:#eee}
   #ldrLv .lvS em{font-style:normal;font-size:10.5px;color:#7d8aa0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #ldrLv .lvS.hot em{color:#c9793f}
+  #ldrLv .lvS.catcol:not(:hover){background:var(--catbg);border-color:var(--catbd);box-shadow:inset 3px 0 0 var(--catc)}
+  #ldrLv .lvS.catcol:hover .catdot{background:#fff;box-shadow:none}
+  #ldrLv .lvS .catdot{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--catc);align-self:center;box-shadow:0 0 0 2px var(--catbg)}
+  #ldrTh .dchip[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]){background:var(--catbg);border-color:var(--catbd);color:var(--catc)}
+  #ldrTh .dchip[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]) b{color:var(--catc)}
+  #ldrTh .dchip.on[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]){background:var(--catc);border-color:var(--catc);color:#fff}
+  #ldrTh .dchip.on[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]) b{color:#fff}
   #ldrTh{max-height:none;overflow:visible}
   #ldrTbl tr.ldrgrp td{background:#2b3a55;color:#fff;font-weight:700;font-size:12px;letter-spacing:.4px;padding:4px 9px}
   #ldrTbl tr.ldrgrp td b{color:#ffd9c2}
@@ -7314,6 +7321,32 @@ var LDREVENT = { "三季报增长":1, "中报增长":1, "年报增长":1, "一�
    才按「主涨停原因」兜底；只影响梯队的展示分组，不改原始题材标签。 */
 /* 11月09日复盘文章的连板梯队大类：个股优先归到这些类，其余按主涨停原因、不足 2 只并入「其他」 */
 var LDRARTCAT = { "电力":1, "机器人概念":1, "商业航天":1, "冰雪产业":1, "煤炭":1, "芯片":1, "零售":1, "光伏":1, "PCB概念":1, "基础建设":1, "农业":1 };
+/* 连板梯队同题材色标：同一 cat 固定同一色，跨板位保持可辨；已知大类手工错开色相，新增题材用稳定哈希兜底。 */
+var LDRCAT_HUE = {
+  "机器人概念":268, "商业航天":222, "冰雪产业":190, "电力":214, "煤炭":22,
+  "芯片":248, "PCB概念":152, "光伏":44, "算力":302, "算力基建":176,
+  "软件信创":168, "医药":340, "零售":330, "基础建设":28, "农业":98,
+  "传媒":312, "消费":354, "家居":14, "新能源":126, "电网设备":202,
+  "有色金属":52, "化工":296, "石油石化":230, "机械设备":108, "环保":160,
+  "纺织服装":322, "消费电子":238, "国资":58, "汽车":5,
+  "AI应用":286, "端侧AI":198, "核电":138, "黄金":48, "地产链":34, "锂电池":116
+};
+function ldrCatTone(name){
+  var s = String(name || "其他").trim() || "其他";
+  if (s === "其他") return { c:"#64748b", bg:"#f3f5f7", bd:"#cbd5e1" };
+  var hue;
+  if (Object.prototype.hasOwnProperty.call(LDRCAT_HUE, s)) hue = LDRCAT_HUE[s];
+  else {
+    var h = 2166136261;
+    for (var i = 0; i < s.length; i++){ h ^= s.charCodeAt(i); h = Math.imul(h, 16777619); }
+    hue = ((h >>> 0) * 137) % 360;
+  }
+  return { c:"hsl(" + hue + ",68%,38%)", bg:"hsl(" + hue + ",78%,95%)", bd:"hsl(" + hue + ",45%,76%)" };
+}
+function ldrCatStyle(name){
+  var t = ldrCatTone(name);
+  return "--catc:" + t.c + ";--catbg:" + t.bg + ";--catbd:" + t.bd;
+}
 var LDRFAMILY = {
   "光伏硅片":"光伏","光伏组件":"光伏","太空光伏":"光伏","分布式光伏":"光伏","光伏支架":"光伏","石英坩埚":"光伏","石英材料":"光伏","TOPCon":"光伏","POE胶膜":"光伏","钙钛矿电池":"光伏","HJT":"光伏","光伏设备":"光伏","光伏概念":"光伏","太阳能":"光伏","光伏发电":"光伏","硅料":"光伏","逆变器":"光伏",
   "AI视频":"AI应用","AI营销":"AI应用","AI智能体":"AI应用","AI医疗":"AI应用","人工智能":"AI应用","DeepSeek":"AI应用","AI教育":"AI应用","AI政务":"AI应用","多模态AI":"AI应用","AI语料":"AI应用",
@@ -7598,7 +7631,8 @@ function renderLDR(){
     var hch = '<span class="dchip' + (LDRTH ? '' : ' on') + '" data-ldf="" title="' + (AF ? '当前筛选：' + AF.n + ' 只（当天涨停 ' + A.n + ' 只）' : '全部 ' + A.n + ' 只') + '">全部<b>' + (AF ? AF.n : A.n) + '</b>' + (AF ? '<em style="font-style:normal;opacity:.55;font-size:10px">/' + A.n + '</em>' : '') + '</span>'
       + list.map(function(x){
           var cls = x.n >= 2 ? '' : ' fam';
-          return '<span class="dchip' + cls + (LDRTH === x.t ? ' on' : '') + '" data-ldf="' + esc(x.t) + '" title="' + esc(x.t + '：' + (AF ? '当前筛选 ' + x.n + ' 只' : '当天涨停 ' + x.n + ' 只') + '，点一下只看这个题材') + '">' + esc(x.t) + '<b>' + x.n + '</b></span>';
+          var cst = ldrCatStyle(x.t);
+          return '<span class="dchip' + cls + (LDRTH === x.t ? ' on' : '') + '" style="' + cst + '" data-ldf="' + esc(x.t) + '" title="' + esc(x.t + '：' + (AF ? '当前筛选 ' + x.n + ' 只' : '当天涨停 ' + x.n + ' 只') + '，点一下只看这个题材') + '">' + esc(x.t) + '<b>' + x.n + '</b></span>';
         }).join('');
     if (singles.length && !(singles.length <= 14 && !LDRTHX && !LDRTH)){   // 已经自动铺开时，不再显示「单只题材 N 个」开关
       hch += '<span class="dchip' + (LDRTHX ? ' on' : '') + '" data-ldfx="1" title="' + (LDRTHX ? '收起这些只有 1 只涨停的题材' : '展开 ' + singles.length + ' 个只有 1 只涨停的题材') + '">'
@@ -8160,6 +8194,7 @@ function ldrPaint(){
     arr.forEach(function(r){
       var ln = ldrLineHit(ds, r.c);
       var fts = famTagsOf(r);
+      var cst = ldrCatStyle(r.cat || r.prim || "");
       var ci = LDRCHIP ? ldrChipInfo(r.c, ds, b) : null;
       var zt = ztBoardType(ds, r);
       var ttl = r.n + ' ' + r.c + ' · ' + (b === 1 ? '首板' : b + '连板') + (r.ty && r.ty !== '首板' && r.ty !== (b === 1 ? '首板' : b + '连板') ? '（' + (r.live ? '实时' : (kthDay(ds) ? '开盘啦' : '同花顺')) + '原标 ' + r.ty + (r.bt ? ' / ' + r.bt : '') + '）' : '') + ' · 首封' + (ztHHMM(r.ts) || '—')
@@ -8169,8 +8204,8 @@ function ldrPaint(){
         + '（点开看当日龙虎榜 · Shift+点看K线）' + (zt ? ' · ' + (zt === 'Y' ? '一字板（开盘即涨停、全天没开板）' : 'T字板（开盘涨停、盘中开板后回封）') : '');
       var ndm = !nodeIsDay(ds) && !!nodeSet()[r.c];   // 节点日当天不重复打标（当天首板本来就全是节点）
       if (ndm) ttl += ' · ◆节点票（节点日首板，今天 ' + b + ' 板）';
-      h += '<a class="kbtn lvS' + (b >= 3 ? ' hot' : '') + (b === 1 ? ' lv1' : '') + (ndm ? ' nd' : '') + '" data-kc="' + r.c + '" data-kn="' + esc(r.n) + '" data-kd="' + ds + '" data-lb="' + b + '" title="' + esc(ttl) + '">'
-        + '<b>' + esc(r.n) + '</b>' + (zt ? '<em class="' + (zt === 'Y' ? 'yzb' : 'tzb') + '">' + (zt === 'Y' ? '一字' : 'T字') + '</em>' : '') + (ndm ? '<em class="ndb">◆节点</em>' : '') + (LDRCHIP ? ldrChipBadge(ci, b) + ldrOutBadge(r.c, ds, b) : '') + '<i>' + (ztHHMM(r.ts) || '') + '</i>'
+      h += '<a class="kbtn lvS catcol' + (b >= 3 ? ' hot' : '') + (b === 1 ? ' lv1' : '') + (ndm ? ' nd' : '') + '" style="' + cst + '" data-kc="' + r.c + '" data-kn="' + esc(r.n) + '" data-kd="' + ds + '" data-lb="' + b + '" title="' + esc(ttl) + '">'
+        + '<span class="catdot" aria-hidden="true"></span><b>' + esc(r.n) + '</b>' + (zt ? '<em class="' + (zt === 'Y' ? 'yzb' : 'tzb') + '">' + (zt === 'Y' ? '一字' : 'T字') + '</em>' : '') + (ndm ? '<em class="ndb">◆节点</em>' : '') + (LDRCHIP ? ldrChipBadge(ci, b) + ldrOutBadge(r.c, ds, b) : '') + '<i>' + (ztHHMM(r.ts) || '') + '</i>'
         + (LDRTS ? '<em>' + esc(fts.slice(0, 2).map(function(x){ return x.t + x.n; }).join('·') + (fts.length > 2 ? ' +' + (fts.length - 2) : '')) + '</em>' : '')
         + (ln ? '<em style="color:#c02c2c;font-style:normal;background:#fff1f0;border-radius:6px;padding:0 3px;margin-left:2px" title="' + esc('分时直线拉板：' + ldrHM(ln.s) + ' 起拉，' + ln.d + ' 分钟拉 ' + ln.g + '% 到涨停，最大回撤 ' + ln.dd + '%') + '">直线' + ldrHM(ln.s) + '</em>' : '')
         + '</a>';
