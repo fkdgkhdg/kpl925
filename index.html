@@ -107,13 +107,8 @@
   #ldrLv .lvS:hover i{color:#eee}
   #ldrLv .lvS em{font-style:normal;font-size:10.5px;color:#7d8aa0;max-width:150px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   #ldrLv .lvS.hot em{color:#c9793f}
-  #ldrLv .lvS.catcol:not(:hover){background:var(--catbg);border-color:var(--catbd);box-shadow:inset 3px 0 0 var(--catc)}
-  #ldrLv .lvS.catcol:hover .catdot{background:#fff;box-shadow:none}
-  #ldrLv .lvS .catdot{display:inline-block;flex:0 0 7px;width:7px;height:7px;border-radius:50%;background:var(--catc);align-self:center;box-shadow:0 0 0 2px var(--catbg)}
-  #ldrTh .dchip[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]){background:var(--catbg);border-color:var(--catbd);color:var(--catc)}
-  #ldrTh .dchip[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]) b{color:var(--catc)}
-  #ldrTh .dchip.on[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]){background:var(--catc);border-color:var(--catc);color:#fff}
-  #ldrTh .dchip.on[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]) b{color:#fff}
+  #ldrLv .lvS.catcol:not(:hover){box-shadow:inset 3px 0 0 var(--catc)}
+  #ldrTh .dchip[data-ldf]:not([data-ldf=""]):not([data-ldf="东方字辈"]){box-shadow:inset 0 -2px 0 var(--catc)}
   #ldrTh{max-height:none;overflow:visible}
   #ldrTbl tr.ldrgrp td{background:#2b3a55;color:#fff;font-weight:700;font-size:12px;letter-spacing:.4px;padding:4px 9px}
   #ldrTbl tr.ldrgrp td b{color:#ffd9c2}
@@ -192,7 +187,6 @@
   .thdirs .dchip{cursor:pointer;border:1px solid #d7dde6;border-radius:12px;padding:2px 9px;font-size:12px;background:#fff;color:#33415c;white-space:nowrap}
   .thdirs .dchip b{color:#c0392b;font-weight:600;margin-left:4px}
   .thdirs .dchip.fam{background:#f7f2ff;border-color:#dccdf7}
-  #ldrTh .dchip[data-ldf="东方字辈"],.thdirs .dchip[data-ldf="东方字辈"]{background:#f7f2ff;border-color:#dccdf7;font-weight:600}
   .thdirs .dchip.on{background:#2b3a55;color:#fff;border-color:#2b3a55}
   .thdirs .dchip.on b{color:#ffd9c2}
   .tag2{display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:#2f6f9f;color:#fff;font-size:10.5px;font-weight:700;cursor:help}
@@ -8205,7 +8199,7 @@ function ldrPaint(){
       var ndm = !nodeIsDay(ds) && !!nodeSet()[r.c];   // 节点日当天不重复打标（当天首板本来就全是节点）
       if (ndm) ttl += ' · ◆节点票（节点日首板，今天 ' + b + ' 板）';
       h += '<a class="kbtn lvS catcol' + (b >= 3 ? ' hot' : '') + (b === 1 ? ' lv1' : '') + (ndm ? ' nd' : '') + '" style="' + cst + '" data-kc="' + r.c + '" data-kn="' + esc(r.n) + '" data-kd="' + ds + '" data-lb="' + b + '" title="' + esc(ttl) + '">'
-        + '<span class="catdot" aria-hidden="true"></span><b>' + esc(r.n) + '</b>' + (zt ? '<em class="' + (zt === 'Y' ? 'yzb' : 'tzb') + '">' + (zt === 'Y' ? '一字' : 'T字') + '</em>' : '') + (ndm ? '<em class="ndb">◆节点</em>' : '') + (LDRCHIP ? ldrChipBadge(ci, b) + ldrOutBadge(r.c, ds, b) : '') + '<i>' + (ztHHMM(r.ts) || '') + '</i>'
+        + '<b>' + esc(r.n) + '</b>' + (zt ? '<em class="' + (zt === 'Y' ? 'yzb' : 'tzb') + '">' + (zt === 'Y' ? '一字' : 'T字') + '</em>' : '') + (ndm ? '<em class="ndb">◆节点</em>' : '') + (LDRCHIP ? ldrChipBadge(ci, b) + ldrOutBadge(r.c, ds, b) : '') + '<i>' + (ztHHMM(r.ts) || '') + '</i>'
         + (LDRTS ? '<em>' + esc(fts.slice(0, 2).map(function(x){ return x.t + x.n; }).join('·') + (fts.length > 2 ? ' +' + (fts.length - 2) : '')) + '</em>' : '')
         + (ln ? '<em style="color:#c02c2c;font-style:normal;background:#fff1f0;border-radius:6px;padding:0 3px;margin-left:2px" title="' + esc('分时直线拉板：' + ldrHM(ln.s) + ' 起拉，' + ln.d + ' 分钟拉 ' + ln.g + '% 到涨停，最大回撤 ' + ln.dd + '%') + '">直线' + ldrHM(ln.s) + '</em>' : '')
         + '</a>';
