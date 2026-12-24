@@ -795,7 +795,7 @@
 if (navigator.serviceWorker) { navigator.serviceWorker.register("sw.js").catch(function () {}); }
 </script>
 <script src="lhbdata.js?v=20261208"></script>
-<script src="yztdata.js?v=20261113c"></script>
+<script src="yztdata.js?v=20261224a"></script>
 <script src="nvdata.js?v=20261222"></script>
 <script src="auction925.js?v=20261222"></script>
 <script src="smashdata.js"></script>
@@ -803,7 +803,7 @@ if (navigator.serviceWorker) { navigator.serviceWorker.register("sw.js").catch(f
 <script src="sbzdata.js"></script>
 <script src="ztrsdata.js"></script>
 <script src="ldrmin/list.js"></script>
-<script src="kplthdata.js"></script>
+<script src="kplthdata.js?v=20261224a"></script>
     <script src="kplhotdata.js"></script>
 <script src="gann-square-widget.js"></script>
 <script src="gann-nodes.js"></script>
@@ -7245,7 +7245,7 @@ function kplOldLoad(cb){
   if (KPLOLD.busy) return;
   KPLOLD.busy = true;
   var sc = document.createElement("script");
-  sc.src = "kplth_old.js?v=20261205";
+  sc.src = "kplth_old.js?v=20261224a";
   sc.onload = function(){
     try { var o = window.KPLTH_OLD; if (o && o.d && typeof KPLTH !== "undefined") { for (var k in o.d) KPLTH.d[k] = o.d[k]; } } catch(e){}
     KPLOLD.ok = true; KPLOLD.busy = false;
